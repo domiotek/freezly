@@ -38,7 +38,7 @@
 ## 4. Release
 
 - [x] 4.1 Check screens against the mockup with screenshots at 390 px and 1280 px in light and dark (selection, preview, empty states), with no console errors. Run `npm test`, `npm run typecheck` and `npm run build`, and check that `uqr` is absent from `build/client`.
-- [ ] 4.2 Deploy (`npm run deploy`). Measure the `/boxes/print` CPU time for 24 labels with `npx wrangler tail` or the dashboard; it should stay well under the free-plan limit. Verify on https://freezly.omiotech.pl that the owner prints one sheet on the home printer at 100%, and that a phone scans a label and opens its `/b/<id>` page.
+- [x] 4.2 Deploy (`npm run deploy`). Measure the `/boxes/print` CPU time for 24 labels with `npx wrangler tail` or the dashboard; it should stay well under the free-plan limit. Verify on https://freezly.omiotech.pl that the owner prints one sheet on the home printer at 100%, and that a phone scans a label and opens its `/b/<id>` page.
 - [x] 4.3 Note in `CLAUDE.md` that QR codes use `PUBLIC_URL` (never the request host) and where the label code and print CSS live. Verify that the file reads correctly.
 
 ## Workflow follow-up

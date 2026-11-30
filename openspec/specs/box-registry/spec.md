@@ -7,7 +7,7 @@ Keeps the inventory of the owner's physical freezer boxes: each box has a perman
 ## Requirements
 
 ### Requirement: Boxes are registered in bulk by size
-The owner SHALL be able to register between 1 and 24 boxes in one step by choosing a size (S, M or L) and a count. Before confirming, the app SHALL show the IDs that will be created. New boxes start empty.
+The owner SHALL be able to register between 1 and 24 boxes in one step by choosing a size (S, M or L) and a count. Before confirming, the app SHALL show the IDs that will be created. New boxes start empty. The owner SHALL be able to choose, in the same step, to continue straight to printing the new boxes' labels.
 
 #### Scenario: Registering six medium boxes
 - **WHEN** boxes M1 to M8 exist and the owner registers 6 boxes of size M
@@ -20,6 +20,10 @@ The owner SHALL be able to register between 1 and 24 boxes in one step by choosi
 #### Scenario: Count out of range
 - **WHEN** a registration request asks for 0 boxes, more than 24 boxes, or a size other than S, M or L
 - **THEN** no box is created and the owner sees what to correct
+
+#### Scenario: Printing right after registering
+- **WHEN** the owner registers 6 boxes of size M with "Potem przejdź do druku naklejek" checked
+- **THEN** the boxes are created and Druk naklejek opens with exactly the new boxes selected
 
 ### Requirement: Box IDs are permanent and never reused
 A box ID SHALL consist of the size letter followed by a number, numbered separately for each size starting at 1. A new box SHALL get the number following the highest number ever used for its size, including retired boxes, so an ID is never assigned twice.
