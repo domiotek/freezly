@@ -1,9 +1,35 @@
-import { Form, Link, NavLink, Outlet, useMatches } from "react-router";
+import { Form, Link, NavLink, Outlet, data, useLocation, useMatches } from "react-router";
 
+import { Toast } from "~/components/box-ui";
 import { BackIcon, BoxesIcon, DishIcon, FreezerIcon, LogoMark, LogoutIcon, PlusIcon, PrintIcon } from "~/components/icons";
+import { clearFlashCookieHeader, readFlash } from "~/lib/flash.server";
 
-/** Pages export `handle: PageHandle` to title the shell header and, on phones, offer a back link. */
-export type PageHandle = { title: string; back?: string };
+import type { Route } from "./+types/layout";
+
+/**
+ * Pages export `handle: PageHandle` to title the shell header and, on phones,
+ * offer a back link. `title` may be a function of the route's loader data
+ * (e.g. "Pudełko M6").
+ */
+export type PageHandle<Data = never> = { title: string | ((data: Data) => string); back?: string };
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const flash = readFlash(request);
+  return data({ flash }, flash ? { headers: { "Set-Cookie": clearFlashCookieHeader(request) } } : undefined);
+}
+
+type TitledMatch = { title: string; back?: string };
+
+/** Header titles: the deepest page's title (phones) and its section's title (desktop, where the list stays visible beside a detail). */
+function useTitles(): { page?: TitledMatch; section?: TitledMatch } {
+  const titled = useMatches().flatMap((m) => {
+    const h = m.handle as PageHandle<unknown> | undefined;
+    if (!h?.title) return [];
+    if (typeof h.title === "string") return [{ title: h.title, back: h.back }];
+    return m.loaderData === undefined ? [] : [{ title: h.title(m.loaderData), back: h.back }];
+  });
+  return { page: titled.at(-1), section: titled[0] };
+}
 
 const SECTIONS = [
   { to: "/", label: "Zamrażarka", Icon: FreezerIcon, tab: true },
@@ -13,10 +39,9 @@ const SECTIONS = [
   { to: "/boxes/print", label: "Druk naklejek", Icon: PrintIcon, tab: false },
 ];
 
-export default function AppLayout() {
-  const handle = useMatches()
-    .map((match) => match.handle as PageHandle | undefined)
-    .findLast((h) => h?.title);
+export default function AppLayout({ loaderData }: Route.ComponentProps) {
+  const { page: handle, section } = useTitles();
+  const onPrint = useLocation().pathname.startsWith("/boxes/print");
 
   return (
     <div className="shell">
@@ -27,7 +52,12 @@ export default function AppLayout() {
         </Link>
         {SECTIONS.map(({ to, label, Icon }) => (
           // On desktop Druk naklejek has its own entry, so Pudełka must not light up for /boxes/print.
-          <NavLink key={to} to={to} end className={({ isActive }) => `side-link${isActive ? " active" : ""}`}>
+          <NavLink
+            key={to}
+            to={to}
+            end={to !== "/boxes"}
+            className={({ isActive }) => `side-link${isActive && !(to === "/boxes" && onPrint) ? " active" : ""}`}
+          >
             <Icon />
             {label}
           </NavLink>
@@ -47,7 +77,16 @@ export default function AppLayout() {
               <BackIcon />
             </Link>
           )}
-          <h1>{handle?.title ?? "Freezly"}</h1>
+          <h1>
+            {section && section.title !== handle?.title ? (
+              <>
+                <span className="title-page">{handle?.title}</span>
+                <span className="title-section">{section.title}</span>
+              </>
+            ) : (
+              (handle?.title ?? "Freezly")
+            )}
+          </h1>
           <Form method="post" action="/logout" className="header-logout">
             <button className="iconbtn" type="submit" aria-label="Wyloguj">
               <LogoutIcon />
@@ -57,6 +96,7 @@ export default function AppLayout() {
         <main className="page">
           <Outlet />
         </main>
+        <Toast message={loaderData.flash} />
       </div>
 
       <nav className="tabbar" aria-label="Sekcje">

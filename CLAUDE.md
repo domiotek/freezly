@@ -30,6 +30,8 @@ Wrangler is a project dependency: use `npx wrangler …`, never a global install
 - `app/routes.ts`: route config. Authenticated pages sit under `routes/layout.tsx` (tab bar on phones, sidebar on desktop) and export `handle: PageHandle` for the header title. The trailing `*` route keeps unknown URLs behind the gate.
 - `app/lib/session.server.ts`: session token, cookies, secret comparison, safe redirect targets.
 - `app/db/`: Drizzle schema and `getDb()`. `migrations/`: generated SQL, committed.
+- Boxes: pure ID and validation logic in `app/lib/boxes.ts` (unit-tested, also used in the browser), D1 queries in `app/lib/boxes.server.ts`, the loader and retire/restore action shared by `/boxes/:id` and `/b/:id` in `app/lib/box-actions.server.ts`. UI pieces ported from the mockups are in `app/components/box-ui.tsx` and `box-detail.tsx`.
+- `app/lib/flash.server.ts`: one-time confirmation message carried across an action's redirect; the layout loader shows and clears it.
 - `workers/app.ts`: Worker entry; only adds response headers.
 - `openspec/`: specs and changes (OpenSpec workflow). `design/mockups/index.html`: approved UI prototype; follow it for new screens.
 
@@ -38,6 +40,8 @@ Wrangler is a project dependency: use `npx wrangler …`, never a global install
 - Data changes happen only in actions (POST forms), never in loaders. The session cookie is `SameSite=Lax`, which protects POSTs from cross-site use but not GETs.
 - Nothing with history is hard-deleted: dishes are archived, boxes are retired.
 - URLs `/b/<box id>` are printed on QR stickers and must keep working forever.
+- Box IDs (`S1`, `M6`, `L3`) are never reused or deleted: a new box gets the highest number ever used for its size plus one, retired boxes included.
+- Build redirect targets in loaders and actions from the route (see `pageQuery`), never from `request.url`: requests made with JavaScript arrive as `<path>.data?_routes=…`.
 - Stay within the Workers free plan: small bundle, little CPU per request. Do not add heavy dependencies without a reason.
 - All user-facing text is Polish; dates use the `pl-PL` locale.
 
