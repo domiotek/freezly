@@ -8,6 +8,13 @@
       "when": 1796063451032,
       "tag": "0000_create_boxes",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796067487287,
+      "tag": "0001_dishes_batches_takeouts",
+      "breakpoints": true
     }
   ]
 }

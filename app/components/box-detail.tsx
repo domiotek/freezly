@@ -3,12 +3,17 @@ import { Form, Link, useLocation, useNavigate, useNavigation } from "react-route
 
 import type { BoxDetailData } from "~/lib/box-actions.server";
 import { SIZE_NAMES } from "~/lib/boxes";
+import { daysLabel, formatLong } from "~/lib/dates";
 
 import { BoxTag, Sheet } from "./box-ui";
+import { BoxChips, Facts, StatusPill, UseByBar } from "./freezer-ui";
+
+type Confirm = "retire" | "take";
 
 /**
  * One box's state, used by `/b/:id` and the Pudełka detail panel. The retire
- * confirmation opens with `?confirm=retire`, so it works without JavaScript.
+ * and take-out confirmations open with `?confirm=…`, so they work without
+ * JavaScript.
  */
 export function BoxDetail({ box }: { box: BoxDetailData }) {
   const location = useLocation();
@@ -16,11 +21,18 @@ export function BoxDetail({ box }: { box: BoxDetailData }) {
   const busy = useNavigation().state === "submitting";
 
   const params = new URLSearchParams(location.search);
-  const confirming = params.get("confirm") === "retire" && box.state === "empty";
+  const confirm = params.get("confirm") as Confirm | null;
   params.delete("confirm");
-  const withoutConfirm = location.pathname + (params.size ? `?${params}` : "");
-  params.set("confirm", "retire");
-  const withConfirm = `${location.pathname}?${params}`;
+  const query = params.size ? `?${params}` : "";
+  const withoutConfirm = location.pathname + query;
+  const withConfirm = (step: Confirm) => {
+    const p = new URLSearchParams(params);
+    p.set("confirm", step);
+    return `${location.pathname}?${p}`;
+  };
+  // Other boxes open in the same section: /b/M5 from /b/M2, /boxes/M5 from /boxes/M2.
+  const base = location.pathname.slice(0, location.pathname.lastIndexOf("/"));
+  const boxHref = (id: string) => `${base}/${id}${query}`;
 
   const closeConfirm = useCallback(
     () => navigate(withoutConfirm, { replace: true, preventScrollReset: true }),
@@ -58,20 +70,80 @@ export function BoxDetail({ box }: { box: BoxDetailData }) {
     );
   }
 
+  if (box.state === "full") {
+    const { dish, batch, expiry, siblings } = box;
+    return (
+      <>
+        <div className="hero-state compact">
+          <BoxTag id={box.id} xl />
+          <span className="sizeword">pudełko {SIZE_NAMES[box.size]}</span>
+        </div>
+        <div className="card">
+          <div className="card-top">
+            <h3 className="dish-title">
+              <Link to={`/dishes/${dish.id}`} className="card-title">
+                {dish.name}
+              </Link>
+            </h3>
+            <StatusPill expiry={expiry} />
+          </div>
+          <UseByBar expiry={expiry} />
+          <Facts
+            items={[
+              ["Zamrożone", `${formatLong(batch.frozenOn)} (${batch.ageDays === 0 ? "dzisiaj" : `${daysLabel(batch.ageDays)} temu`})`],
+              ["Zjeść do", expiry.useBy ? formatLong(expiry.useBy) : "bez terminu"],
+              ...(batch.notes ? ([["Notatka", batch.notes]] as [string, string][]) : []),
+            ]}
+          />
+        </div>
+        {siblings.length > 0 ? (
+          <div className="field">
+            <span className="step-h">Z tej partii w zamrażarce</span>
+            <BoxChips ids={siblings} to={boxHref} />
+          </div>
+        ) : (
+          <p className="note">To ostatnie pudełko z tej partii.</p>
+        )}
+        <Link to={`/dishes/${dish.id}`} className="link">
+          Zobacz danie i historię
+        </Link>
+        <Link to={withConfirm("take")} className="btn primary big" replace preventScrollReset>
+          Wyjmij z zamrażarki
+        </Link>
+        {confirm === "take" && (
+          <Sheet title={`Wyjąć ${dish.name} z ${box.id}?`} onClose={closeConfirm}>
+            <p>Pudełko stanie się puste, a wyjęcie trafi do historii dania.</p>
+            <Form method="post" className="btns" preventScrollReset>
+              <button className="btn primary big" type="submit" name="intent" value="take" disabled={busy}>
+                Wyjmij
+              </button>
+              <Link to={withoutConfirm} className="btn big" replace preventScrollReset>
+                Anuluj
+              </Link>
+            </Form>
+          </Sheet>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="hero-state">
         <BoxTag id={box.id} xl />
         <span className="sizeword">pudełko {SIZE_NAMES[box.size]}</span>
         <h2>Pudełko jest puste</h2>
-        <p>Możesz je napełnić z zakładki Napełnij.</p>
+        <p>Możesz je napełnić nową partią.</p>
+        <Link to={`/fill?box=${box.id}`} className="btn primary">
+          Napełnij
+        </Link>
       </div>
       <div className="center">
-        <Link to={withConfirm} className="link quiet" replace preventScrollReset>
+        <Link to={withConfirm("retire")} className="link quiet" replace preventScrollReset>
           Wycofaj pudełko
         </Link>
       </div>
-      {confirming && (
+      {confirm === "retire" && (
         <Sheet title={`Wycofać pudełko ${box.id}?`} onClose={closeConfirm}>
           <p>Nie będzie można go napełnić. Skan jego naklejki pokaże, że jest wycofane. Historia zostanie zachowana.</p>
           <Form method="post" className="btns" preventScrollReset>

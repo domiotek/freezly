@@ -1,10 +1,15 @@
 import { BoxDetail } from "~/components/box-detail";
+import { DetailPanel } from "~/components/split-view";
 import { boxAction, loadBoxDetail, type BoxDetailData } from "~/lib/box-actions.server";
 
 import type { Route } from "./+types/box-page";
 import type { PageHandle } from "./layout";
 
-/** `/b/<id>`: the page a QR sticker opens. The URL format must keep working forever. */
+/**
+ * `/b/<id>`: the page a QR sticker opens. The URL format must keep working
+ * forever. It lives under Zamrażarka: beside the overview on desktop, full
+ * screen on phones.
+ */
 export const handle: PageHandle<BoxDetailData> = {
   title: (box) => (box.state === "missing" ? "Skan naklejki" : `Pudełko ${box.id}`),
   back: "/",
@@ -19,8 +24,8 @@ export const action = ({ request, params }: Route.ActionArgs) => boxAction(reque
 
 export default function BoxPage({ loaderData }: Route.ComponentProps) {
   return (
-    <div className="box-page">
+    <DetailPanel kind="Pudełko" label={`Pudełko ${loaderData.id}`} closeTo="/">
       <BoxDetail box={loaderData} />
-    </div>
+    </DetailPanel>
   );
 }

@@ -5,12 +5,15 @@
 import { data, redirect } from "react-router";
 
 import { type BoxSize, parseBoxId } from "./boxes";
-import { getBox, restoreBox, retireBox } from "./boxes.server";
+import { type FullBox, getBox, getBoxDetail, restoreBox, retireBox } from "./boxes.server";
+import { todayIn } from "./dates";
 import { flashCookieHeader } from "./flash.server";
+import { takeOut } from "./freezer.server";
 
 export type BoxDetailData =
   | { state: "missing"; id: string }
-  | { state: "empty" | "retired"; id: string; size: BoxSize };
+  | { state: "empty" | "retired"; id: string; size: BoxSize }
+  | ({ state: "full"; id: string; size: BoxSize } & FullBox);
 
 /**
  * Redirects non-canonical IDs ("m6" -> "M6") to `<base>/<ID>`, keeping the
@@ -21,15 +24,19 @@ export async function loadBoxDetail(request: Request, rawId: string, base: "/b" 
   if (parsed && parsed.id !== rawId) {
     throw redirect(`${base}/${parsed.id}${pageQuery(request)}`);
   }
-  const box = parsed ? await getBox(parsed.id) : null;
+  const box = parsed ? await getBoxDetail(parsed.id, todayIn()) : null;
   if (!box) {
     const shown = rawId.trim().toUpperCase().slice(0, 16);
     return data<BoxDetailData>({ state: "missing", id: shown }, { status: 404 });
   }
+  if (box.full) return data<BoxDetailData>({ state: "full", id: box.id, size: box.size, ...box.full });
   return data<BoxDetailData>({ state: box.retiredAt ? "retired" : "empty", id: box.id, size: box.size });
 }
 
-/** `intent=retire` or `intent=restore`, then back to the same page without the confirm step. */
+/**
+ * `intent=take`, `retire` or `restore`, then back to the same page without the
+ * confirm step. Guarded writes make stale requests no-ops with an explanation.
+ */
 export async function boxAction(request: Request, rawId: string, base: "/b" | "/boxes") {
   const form = await request.formData();
   const intent = form.get("intent");
@@ -37,9 +44,16 @@ export async function boxAction(request: Request, rawId: string, base: "/b" | "/
   if (!box) throw data("Takie pudełko nie istnieje.", { status: 404 });
 
   let message: string;
-  if (intent === "retire") {
-    await retireBox(box.id);
-    message = `Pudełko ${box.id} wycofane.`;
+  if (intent === "take") {
+    message = (await takeOut(box.id, todayIn()))
+      ? `Wyjęto pudełko ${box.id}. Smacznego!`
+      : `Pudełko ${box.id} jest już puste.`;
+  } else if (intent === "retire") {
+    message = (await retireBox(box.id))
+      ? `Pudełko ${box.id} wycofane.`
+      : box.batchId !== null
+        ? "Najpierw wyjmij pudełko z zamrażarki."
+        : `Pudełko ${box.id} jest już wycofane.`;
   } else if (intent === "restore") {
     await restoreBox(box.id);
     message = `Pudełko ${box.id} przywrócone.`;

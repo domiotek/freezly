@@ -509,6 +509,292 @@ fieldset.field {
   background: var(--line);
   flex: none;
 }
+.dot.ok {
+  background: var(--ok);
+}
+.dot.soon {
+  background: var(--warn);
+}
+.dot.expired {
+  background: var(--bad);
+}
+.dot.none {
+  background: var(--accent);
+}
+
+/* ---------- freezer building blocks (from the mockups) ---------- */
+.pill {
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.pill.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.pill.soon {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.pill.expired {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.pill.none {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.bar {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.bar i.ok {
+  background: var(--ok);
+}
+.bar i.soon {
+  background: var(--warn);
+}
+.bar i.expired {
+  background: var(--bad);
+}
+.bar i.none {
+  background: var(--muted);
+}
+a.tag {
+  text-decoration: none;
+}
+a.tag:hover {
+  background: var(--accent-soft);
+}
+.stat.alert b {
+  color: var(--bad);
+}
+
+.section-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.section-h h2 {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.section-h span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.card.expired {
+  border-color: var(--bad);
+}
+.card.sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.card-top h3 {
+  font-size: 16.5px;
+  font-weight: 600;
+  min-width: 0;
+}
+.card-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+.card-title:hover {
+  text-decoration: underline;
+}
+.meta {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14.5px;
+}
+.fact {
+  display: contents;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hist {
+  display: flex;
+  flex-direction: column;
+}
+.hist > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.hist > div:last-child {
+  border-bottom: 0;
+}
+.hist span {
+  color: var(--muted);
+  text-align: right;
+}
+
+/* dish picker: radio rows; selection styled from the input, so it works without JS */
+.pick {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+.pick > label,
+.pick > button,
+.pick > a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.pick > :last-child {
+  border-bottom: 0;
+}
+/* Rows are labels inside .field, whose label style (small caps-like) must not apply. */
+.pick > label {
+  font-size: inherit;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.pick > label:has(:checked),
+.pick > a.cur {
+  background: var(--accent-soft);
+}
+.pick > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pick > a:hover {
+  background: var(--surface-2);
+}
+.pick .nm {
+  font-weight: 600;
+}
+.pick .sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  flex: none;
+}
+label:has(:checked) > .radio {
+  border: 6px solid var(--accent);
+}
+.newdish {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+button.link {
+  background: none;
+  border: 0;
+  align-self: flex-start;
+  font: inherit;
+  font-weight: 500;
+}
+textarea.input {
+  resize: vertical;
+  min-height: 72px;
+}
+
+/* box picker: check grid */
+.boxgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+}
+.boxsel {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 12px 0;
+  text-align: center;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+.boxsel:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.boxsel:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
 .hero-state {
   display: flex;
@@ -526,6 +812,12 @@ fieldset.field {
   color: var(--muted);
   margin: 0;
   max-width: 32ch;
+}
+.hero-state.compact {
+  padding-top: 20px;
+}
+.card-top .dish-title {
+  font-size: 21px;
 }
 .sizeword {
   font-size: var(--text-sm);
@@ -603,14 +895,14 @@ fieldset.field {
   opacity: 0;
 }
 
-/* ---------- Pudełka: list + detail (phone first) ---------- */
-.boxes-layout {
+/* ---------- list + detail (SplitView), phone first ---------- */
+.split {
   display: flex;
   flex-direction: column;
   gap: 20px;
   flex: 1;
 }
-.boxes-list {
+.split-list {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -634,14 +926,40 @@ fieldset.field {
   display: none;
 }
 /* Phones: an open box replaces the list; the header back arrow returns to it. */
-.boxes-layout.has-detail .boxes-list {
+.split.has-detail .split-list {
   display: none;
 }
-.detail-body,
-.box-page {
+.detail-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* ---------- Napełnij and Dania ---------- */
+.fill-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+.dish-search {
+  display: flex;
+  gap: 8px;
+}
+.dish-heading {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.dish-notes {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.detail-actions .grow {
+  flex: 1;
+  display: flex;
+}
+.detail-actions .grow .btn {
+  flex: 1;
 }
 
 /* ---------- shell: desktop ---------- */
@@ -755,16 +1073,16 @@ fieldset.field {
     max-width: 480px;
   }
 
-  .boxes-layout {
+  .split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
     gap: 28px;
     align-items: start;
   }
-  .boxes-layout.has-detail .boxes-list {
+  .split.has-detail .split-list {
     display: flex;
   }
-  .boxes-list .stats {
+  .split-list .stats {
     max-width: 560px;
   }
   .actionbar {
@@ -781,9 +1099,15 @@ fieldset.field {
     display: flex;
     flex-direction: column;
     min-height: 380px;
+    /* A long dish history scrolls inside the panel, which stays in view. */
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
     background: var(--surface-2);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
+  }
+  .detail .actionbar .btn {
+    flex: 1;
   }
   .detail-h {
     display: flex;
@@ -812,8 +1136,30 @@ fieldset.field {
     padding: 24px;
     max-width: 26ch;
   }
-  .box-page {
-    max-width: 560px;
+  .fill-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 20px 32px;
+    align-content: start;
+  }
+  .fill-form > * {
+    grid-column: 1;
+  }
+  .fill-form > .fill-boxes {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+  .fill-submit {
+    justify-content: flex-start;
+  }
+  .fill-submit .btn.big {
+    width: auto;
+    padding: 12px 22px;
+    font-size: var(--text-base);
+  }
+  .dish-search,
+  .split-list > .pick {
+    max-width: 640px;
   }
 }
 

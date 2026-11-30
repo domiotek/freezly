@@ -1,4 +1,4 @@
-import { Form, Link, NavLink, Outlet, data, useLocation, useMatches } from "react-router";
+import { Form, Link, Outlet, data, useLocation, useMatches } from "react-router";
 
 import { Toast } from "~/components/box-ui";
 import { BackIcon, BoxesIcon, DishIcon, FreezerIcon, LogoMark, LogoutIcon, PlusIcon, PrintIcon } from "~/components/icons";
@@ -41,7 +41,17 @@ const SECTIONS = [
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { page: handle, section } = useTitles();
-  const onPrint = useLocation().pathname.startsWith("/boxes/print");
+  const { pathname } = useLocation();
+  /**
+   * Which section a path belongs to. A scanned box (/b/…) opens inside
+   * Zamrażarka. Druk naklejek has its own sidebar entry on desktop but lives
+   * under the Pudełka tab on phones.
+   */
+  const isCurrent = (to: string, layout: "sidebar" | "tabbar") => {
+    if (to === "/") return pathname === "/" || pathname.startsWith("/b/");
+    if (to === "/boxes" && layout === "sidebar" && pathname.startsWith("/boxes/print")) return false;
+    return pathname === to || pathname.startsWith(`${to}/`);
+  };
 
   return (
     <div className="shell">
@@ -50,18 +60,15 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           <LogoMark />
           Freezly
         </Link>
-        {SECTIONS.map(({ to, label, Icon }) => (
-          // On desktop Druk naklejek has its own entry, so Pudełka must not light up for /boxes/print.
-          <NavLink
-            key={to}
-            to={to}
-            end={to !== "/boxes"}
-            className={({ isActive }) => `side-link${isActive && !(to === "/boxes" && onPrint) ? " active" : ""}`}
-          >
-            <Icon />
-            {label}
-          </NavLink>
-        ))}
+        {SECTIONS.map(({ to, label, Icon }) => {
+          const current = isCurrent(to, "sidebar");
+          return (
+            <Link key={to} to={to} className={`side-link${current ? " active" : ""}`} aria-current={current ? "page" : undefined}>
+              <Icon />
+              {label}
+            </Link>
+          );
+        })}
         <Form method="post" action="/logout" className="side-foot">
           <button className="side-link" type="submit">
             <LogoutIcon />
@@ -100,18 +107,20 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       </div>
 
       <nav className="tabbar" aria-label="Sekcje">
-        {SECTIONS.filter((s) => s.tab).map(({ to, label, Icon }) => (
-          // On phones Druk naklejek lives under Pudełka, so that tab stays marked there.
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            className={({ isActive }) => `tab${to === "/fill" ? " primary" : ""}${isActive ? " active" : ""}`}
-          >
-            <Icon />
-            <span>{label}</span>
-          </NavLink>
-        ))}
+        {SECTIONS.filter((s) => s.tab).map(({ to, label, Icon }) => {
+          const current = isCurrent(to, "tabbar");
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={`tab${to === "/fill" ? " primary" : ""}${current ? " active" : ""}`}
+              aria-current={current ? "page" : undefined}
+            >
+              <Icon />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

@@ -146,6 +146,12 @@ The take-out sheet reuses `Sheet`. `BoxTile` gains a full variant (dish name and
 - **D1 integration tests:** `@cloudflare/vitest-pool-workers` is tried for the fill, take-out and retire-guard queries, timeboxed. If it does not support the pinned Vitest 5, it is not adopted, the reason goes to Resolved During Implementation, and these paths are checked with curl on the dev server as in `box-registry`.
 - **Screenshots** at 390 px and 1280 px in both themes, for every new screen.
 
+## Resolved During Implementation
+
+- **No D1 integration tests yet.** `@cloudflare/vitest-pool-workers` 0.23.0, the latest as of 2026-11-30, requires Vitest ^4.1, while the project pins Vitest 5.1.2. Downgrading the test runner for this one integration is not worth it. Fill, take-out and the retire guard are checked with curl on the dev server. Revisit once the pool supports Vitest 5.
+- **Migration.** drizzle-kit generated `ALTER TABLE boxes ADD batch_id … REFERENCES batches(id)` without rebuilding the table, so no hand edit was needed. Existing local boxes survived the migration.
+- **Month names.** Short month names come from a fixed list in `dates.ts`, not from `Intl` locale data, so output does not depend on the runtime's ICU data.
+
 ## Risks / Trade-offs
 
 - **[Polish date formatting depends on the Workers `Intl` data]** → Verify "12 lis 2026" in the dev server and production. If locale data is missing, fall back to month names stored in `dates.ts`.

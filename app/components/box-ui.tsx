@@ -2,28 +2,56 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Link } from "react-router";
 
+import type { UseByStatus } from "~/lib/use-by";
+
 /** Sticker-like monospace box ID. `ghost` = dashed, for retired or unknown boxes. */
 export function BoxTag({ id, xl, ghost }: { id: string; xl?: boolean; ghost?: boolean }) {
   return <span className={`tag${xl ? " xl" : ""}${ghost ? " ghost" : ""}`}>{id}</span>;
 }
 
-/** A box in the Pudełka grid; `selected` marks the box open in the detail panel. */
-export function BoxTile({ id, to, status, selected }: { id: string; to: string; status: string; selected?: boolean }) {
+/**
+ * A box in the Pudełka grid: dashed and "puste" when empty, otherwise the dish
+ * with a status dot. `selected` marks the box open in the detail panel.
+ */
+export function BoxTile({
+  id,
+  to,
+  dishName,
+  status,
+  selected,
+}: {
+  id: string;
+  to: string;
+  dishName: string | null;
+  status: UseByStatus | null;
+  selected?: boolean;
+}) {
+  const full = dishName !== null;
   return (
     <Link
       to={to}
-      className={`tile empty${selected ? " sel" : ""}`}
+      className={`tile${full ? "" : " empty"}${selected ? " sel" : ""}`}
       aria-current={selected ? "page" : undefined}
       preventScrollReset
     >
       <span className="tid">
-        <i className="dot" aria-hidden="true" />
+        <i className={`dot${full && status ? ` ${status}` : ""}`} aria-hidden="true" />
         {id}
       </span>
-      <span className="tst">{status}</span>
+      <span className="tst">
+        {full ? dishName : "puste"}
+        {full && status && status !== "ok" && status !== "none" && <span className="visually-hidden">, {STATUS_WORDS[status]}</span>}
+      </span>
     </Link>
   );
 }
+
+const STATUS_WORDS: Record<UseByStatus, string> = {
+  ok: "w terminie",
+  soon: "termin się zbliża",
+  expired: "po terminie",
+  none: "bez terminu",
+};
 
 /** Segmented control whose options are links, so the choice lives in the URL and works without JavaScript. */
 export function SegmentedLinks({ label, options }: { label: string; options: { to: string; label: string; on: boolean }[] }) {
@@ -135,7 +163,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     // Focus the dialog itself, not its first button: in a confirmation that would be the destructive one.
-    ref.current?.focus();
+    // Leave focus alone if the owner already clicked into the sheet before React hydrated.
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     return () => {
