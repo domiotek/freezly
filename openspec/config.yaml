@@ -1,0 +1,45 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+context: |
+  Freezly: personal inventory of home-cooked meals frozen in reusable boxes.
+  Single user only - no accounts; auth via one shared secret exchanged for a long-lived httpOnly cookie.
+  Domain model: Dish (name, optional shelf life in days, notes, archivable) -> Batch (one cooking session: dish, freeze date, notes)
+  -> Box (empty or pointing to a batch). "Use by" = batch freeze date + dish shelf life, computed on read, never stored.
+  Boxes come in sizes S/M/L; the box ID is size letter + number (S1, M5, L3), assigned by the app on bulk registration.
+  Filling: pick or create a dish, set the date, select empty boxes -> one batch. Taking out frees the box and records a takeout (history).
+  Nothing with history is hard-deleted: dishes are archived, boxes are retired.
+  Printed QR stickers link to /b/<id> and must stay valid forever; unknown IDs show "does not exist". Labels are printed in bulk from a browser print page.
+  Stack (decided): React Router v7 on Cloudflare Workers + D1 + Drizzle; free tier, custom domain. Respect free-tier limits (bundle size, CPU time).
+  Data changes happen only in actions (POST), never in loaders.
+  UI is in Polish, mobile-first (phone scanning QR codes), desktop = sidebar + list + detail panel; follow design/mockups/index.html.
+  Keep it simple and lightweight; avoid features and dependencies not needed for a one-person CRUD.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

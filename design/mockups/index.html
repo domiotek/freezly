@@ -1,0 +1,821 @@
+<title>Prototyp Freezly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: desktop = panel nawigacji makiety + ramka telefonu; telefon = sama apka na pełną szerokość. Chłodna, czysta paleta "szronu". */
+:root {
+  --bg: #EDF3F7;
+  --surface: #FFFFFF;
+  --surface-2: #F4F8FB;
+  --ink: #0F2232;
+  --muted: #5A6F82;
+  --line: #D8E3EB;
+  --accent: #1C74BC;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E1EEF9;
+  --frame: #0F2232;
+  --ok: #2B8459;
+  --ok-soft: #E2F2E9;
+  --warn: #A86F07;
+  --warn-soft: #FAEFD7;
+  --bad: #C03642;
+  --bad-soft: #FBE4E6;
+  --scrim: rgba(15, 34, 50, .38);
+  --shadow: 0 1px 2px rgba(15, 34, 50, .05), 0 6px 20px rgba(15, 34, 50, .06);
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --gl: 16px;
+  --gr: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #08121A; --surface: #0E1C27; --surface-2: #122331; --ink: #E3EDF4; --muted: #8BA2B5;
+    --line: #1D3141; --accent: #5AAEEC; --accent-ink: #061320; --accent-soft: #11304A; --frame: #1D3141;
+    --ok: #5CC593; --ok-soft: #0F2F1F; --warn: #E5B04A; --warn-soft: #33270B; --bad: #F07882; --bad-soft: #3A1418;
+    --scrim: rgba(0, 0, 0, .55); --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #08121A; --surface: #0E1C27; --surface-2: #122331; --ink: #E3EDF4; --muted: #8BA2B5;
+  --line: #1D3141; --accent: #5AAEEC; --accent-ink: #061320; --accent-soft: #11304A; --frame: #1D3141;
+  --ok: #5CC593; --ok-soft: #0F2F1F; --warn: #E5B04A; --warn-soft: #33270B; --bad: #F07882; --bad-soft: #3A1418;
+  --scrim: rgba(0, 0, 0, .55); --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+
+/* ---------- stage ---------- */
+.stage { display: flex; gap: 40px; justify-content: center; align-items: flex-start; }
+.demo { width: 240px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 24px; }
+.demo-head b { font-family: var(--font-display); font-size: 20px; display: block; }
+.demo-head span { color: var(--muted); font-size: 13px; }
+.demo-nav { display: flex; flex-direction: column; gap: 4px; }
+.demo-group { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 10px; }
+.demo-nav button {
+  text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; font-size: 14px;
+}
+.demo-nav button:hover { background: var(--surface); }
+.demo-nav button.on { background: var(--surface); border-color: var(--line); font-weight: 600; }
+.demo-note { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+.phone {
+  width: 390px; height: 844px; flex: none; border: 10px solid var(--frame); border-radius: 46px; overflow: hidden;
+  background: var(--bg); position: relative; box-shadow: var(--shadow);
+}
+.app { height: 100%; display: flex; flex-direction: column; position: relative; }
+.app-header {
+  display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 14px var(--gr) 10px var(--gl);
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.app-header h1 { font-size: 18px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iconbtn { background: none; border: 0; padding: 6px; border-radius: 8px; display: grid; place-items: center; color: var(--ink); }
+.iconbtn svg { width: 22px; height: 22px; }
+.screen { flex: 1; overflow-y: auto; padding: 16px var(--gr) 24px var(--gl); display: flex; flex-direction: column; gap: 20px; }
+.actionbar { padding: 12px var(--gr) 12px var(--gl); background: var(--surface); border-top: 1px solid var(--line); display: flex; gap: 10px; }
+.actionbar .btn { flex: 1; }
+.tabbar { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 6px var(--gr) 10px var(--gl); }
+.tab { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--muted); padding: 6px 0; border-radius: 10px; }
+.tab svg { width: 24px; height: 24px; }
+.tab.on { color: var(--accent); font-weight: 600; }
+.tab.fill svg { background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: 3px; width: 30px; height: 30px; margin-bottom: -3px; margin-top: -3px; }
+
+/* ---------- building blocks ---------- */
+.btn { border-radius: 12px; padding: 12px 16px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { background: var(--bad); color: var(--surface); border-color: var(--bad); }
+.btn.big { padding: 16px; font-size: 16px; width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.link { background: none; border: 0; color: var(--accent); font-weight: 500; padding: 4px 0; }
+.link.quiet { color: var(--muted); }
+
+.tag {
+  font-family: var(--font-mono); font-weight: 700; font-size: 13px; letter-spacing: .02em;
+  border: 1.5px solid var(--ink); border-radius: 6px; padding: 1px 7px; background: var(--surface); color: var(--ink);
+  display: inline-flex; align-items: center; line-height: 1.5;
+}
+button.tag:hover { background: var(--accent-soft); }
+.tag.xl { font-size: 34px; padding: 4px 16px; border-width: 2.5px; border-radius: 12px; }
+.tag.ghost { border-style: dashed; color: var(--muted); border-color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.pill { font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.soon { background: var(--warn-soft); color: var(--warn); }
+.pill.expired { background: var(--bad-soft); color: var(--bad); }
+.pill.none { background: var(--surface-2); color: var(--muted); }
+
+.bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; }
+.bar i.ok { background: var(--ok); } .bar i.soon { background: var(--warn); } .bar i.expired { background: var(--bad); } .bar i.none { background: var(--muted); }
+
+.section-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.section-h h2 { font-size: 15px; font-weight: 600; }
+.section-h span { font-size: 12.5px; color: var(--muted); }
+.list { display: flex; flex-direction: column; gap: 10px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card.expired { border-color: var(--bad); }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.card-top h3 { font-size: 16.5px; font-weight: 600; }
+.card-title { background: none; border: 0; padding: 0; text-align: left; }
+.meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.stat b { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.stat.alert b { color: var(--bad); }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .step-h { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.pick { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.pick button { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; text-align: left; }
+.pick button:last-child { border-bottom: 0; }
+.pick button.on { background: var(--accent-soft); }
+.pick .nm { font-weight: 600; }
+.pick .sub { font-size: 12.5px; color: var(--muted); }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+.on > .radio { border: 6px solid var(--accent); }
+.newdish { background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.boxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.boxsel { font-family: var(--font-mono); font-weight: 700; font-size: 15px; padding: 12px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); }
+.boxsel.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.sizegroup { display: flex; flex-direction: column; gap: 8px; }
+.sizegroup h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tile .tid { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-weight: 700; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.ok { background: var(--ok); } .dot.soon { background: var(--warn); } .dot.expired { background: var(--bad); } .dot.none { background: var(--accent); }
+.tile .tst { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.empty { background: var(--surface-2); border-style: dashed; }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 9px; padding: 8px 6px; font-size: 13.5px; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.stepper { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.stepper button { border: 0; background: none; width: 52px; height: 48px; font-size: 22px; }
+.stepper b { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14.5px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.hero-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 36px 8px 8px; }
+.hero-state h2 { font-size: 22px; font-weight: 600; }
+.hero-state p { color: var(--muted); margin: 0; max-width: 30ch; }
+.sizeword { font-size: 13px; color: var(--muted); }
+
+.hist { display: flex; flex-direction: column; }
+.hist div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.hist div:last-child { border-bottom: 0; }
+.hist span { color: var(--muted); }
+
+/* login */
+.login { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 24px var(--gr) 40px var(--gl); }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.brand svg { width: 56px; height: 56px; color: var(--accent); }
+.brand h1 { font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+.brand p { margin: 0; color: var(--muted); }
+.login form { display: flex; flex-direction: column; gap: 12px; }
+.hint { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
+
+/* print sheet */
+.sheetwrap { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.paper {
+  aspect-ratio: 210 / 297; max-width: 100%; background: #FFFFFF; color: #0B1620; border-radius: 3px; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(8, 1fr); gap: 0; padding: 4% 2%;
+}
+.lbl { border: .5px dashed #C9D3DB; display: flex; align-items: center; gap: 6%; padding: 4% 6%; min-width: 0; overflow: hidden; }
+.lbl .qr { height: 86%; aspect-ratio: 1; flex: none; }
+.lbl .qr svg { width: 100%; height: 100%; display: block; }
+.lbl .lt { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.lbl .lt b { font-family: var(--font-mono); font-size: 15px; }
+.lbl .lt small { font-size: 6.5px; color: #4B5C6B; }
+.lbl.blank { border-color: #EEF2F5; }
+
+/* sheets & toast */
+.scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; z-index: 20; }
+.sheet { background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 20px var(--gr) 24px var(--gl); display: flex; flex-direction: column; gap: 16px; max-height: 90%; overflow-y: auto; }
+.sheet h2 { font-size: 19px; font-weight: 600; }
+.sheet p { margin: 0; color: var(--muted); }
+.sheet .btns { display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  position: absolute; left: 16px; right: 16px; bottom: 90px; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 12px 14px;
+  font-size: 14px; z-index: 30; box-shadow: var(--shadow); animation: up .2s ease-out;
+}
+@keyframes up { from { transform: translateY(8px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* ---------- desktop: okno przeglądarki, sidebar + lista + panel szczegółów ---------- */
+.desk {
+  flex: 1; min-width: 0; max-width: 1240px; height: 800px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background: var(--bg); box-shadow: var(--shadow); position: relative;
+}
+.winbar { height: 38px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.winbar i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.winbar span {
+  margin-left: 14px; flex: 1; max-width: 440px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 3px 12px; font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.desk-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.desk-grid.with-detail { grid-template-columns: 210px minmax(0, 1fr) 380px; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.side .brandrow { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
+.side .brandrow svg { width: 28px; height: 28px; color: var(--accent); }
+.side button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 9px 10px; border-radius: 10px; text-align: left; color: var(--muted); font-weight: 500; }
+.side button svg { width: 20px; height: 20px; flex: none; }
+.side button:hover { background: var(--surface-2); color: var(--ink); }
+.side button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.side .side-foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 10px; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pane-h { padding: 22px 28px 4px; }
+.pane-h h1 { font-size: 24px; font-weight: 600; }
+.desk .screen { padding: 16px 28px 28px; }
+.desk .actionbar { justify-content: flex-end; padding: 12px 28px; }
+.desk .actionbar .btn { flex: none; }
+.desk .actionbar .btn.big { width: auto; padding: 12px 22px; font-size: 15px; }
+.detail { border-left: 1px solid var(--line); background: var(--surface-2); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.detail-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 14px 0 22px; }
+.detail-h span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.detail .screen { padding: 8px 22px 22px; }
+.detail .actionbar { padding: 12px 22px; }
+.detail .actionbar .btn, .detail .actionbar .btn.big { flex: 1; width: 100%; }
+.detail .hero-state { padding-top: 12px; }
+.empty-detail { margin: auto; text-align: center; color: var(--muted); padding: 24px; max-width: 26ch; }
+.desk .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pick button.cur { background: var(--accent-soft); }
+.desk .s-freezer .stats, .desk .s-boxes .stats { max-width: 560px; }
+.desk .s-dishes > .input, .desk .s-dishes > .pick { max-width: 640px; }
+.desk .s-fill { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px 32px; align-content: start; }
+.desk .s-fill .f-boxes { grid-column: 2; grid-row: 1 / span 2; }
+.desk .s-print { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: 16px 32px; align-content: start; }
+.desk .s-print > * { grid-column: 1; }
+.desk .s-print > .sheetwrap { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
+.desk .scrim { align-items: center; justify-content: center; }
+.desk .sheet { width: 440px; max-width: calc(100% - 32px); border-radius: 18px; }
+.desk .toast { left: 50%; right: auto; transform: translateX(-50%); bottom: 24px; max-width: 480px; animation: none; }
+.desk .login { max-width: 400px; width: 100%; margin: 0 auto; }
+
+/* ---------- phone-width: apka zamiast ramki ---------- */
+@media (max-width: 760px) {
+  body { padding-block: 0 0; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  :root { --gl: max(16px, env(safe-area-inset-left, 0px)); --gr: max(16px, env(safe-area-inset-right, 0px)); }
+  .stage { display: block; }
+  .demo { width: auto; position: static; gap: 8px; padding-block: 12px 8px; }
+  .demo-head, .demo-note, .demo-mode { display: none; }
+  .demo-nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .demo-group { display: none; }
+  .demo-nav button { white-space: nowrap; border-color: var(--line); background: var(--surface); font-size: 13px; padding: 6px 10px; }
+  .phone {
+    width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+    margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  }
+  .app { min-height: calc(100vh - 60px); }
+  .app-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+  .screen { overflow: visible; }
+  .actionbar { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+  .tabbar { position: sticky; bottom: 0; z-index: 5; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .scrim { position: fixed; }
+  .sheet { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .toast { position: fixed; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+}
+</style>
+
+<div class="stage">
+  <aside class="demo">
+    <div class="demo-head"><b>Freezly</b><span>Prototyp makiet. Dane są przykładowe.</span></div>
+    <div class="seg demo-mode" role="group" aria-label="Widok" id="demoMode"></div>
+    <nav class="demo-nav" id="demoNav"></nav>
+    <p class="demo-note">W makiecie jest 30 listopada 2026. Zmiany działają do odświeżenia strony. Kliknięcie ID pudełka udaje zeskanowanie jego naklejki.</p>
+  </aside>
+  <div class="phone" id="frame"><div class="app" id="app"></div></div>
+</div>
+
+<script>
+const TODAY = new Date(2026, 10, 30);
+const DAY = 86400000;
+const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const diff = (a, b) => Math.round((b - a) / DAY);
+const fmt = s => D(s).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+const fmtY = s => D(s).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+const dni = n => n === 1 ? '1 dzień' : n + ' dni';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SIZE = { S: 'małe', M: 'średnie', L: 'duże' };
+const SHELF = [[30, '1 miesiąc'], [60, '2 miesiące'], [90, '3 miesiące'], [120, '4 miesiące'], [180, '6 miesięcy'], [365, '12 miesięcy'], [0, 'bez terminu']];
+const shelfLabel = n => (SHELF.find(s => s[0] === (n || 0)) || [0, n + ' dni'])[1];
+const pluralBox = n => n === 1 ? 'pudełku' : 'pudełkach';
+const pluralBoxes = n => n === 1 ? 'pudełko' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'pudełka' : 'pudełek';
+
+function seed() {
+  const boxes = [];
+  for (const [s, n] of [['S', 6], ['M', 8], ['L', 5]]) for (let i = 1; i <= n; i++) boxes.push({ id: s + i, size: s, batchId: null, retired: false });
+  const put = (bid, ids) => ids.forEach(id => boxes.find(b => b.id === id).batchId = bid);
+  put('b1', ['L1']); put('b2', ['M3', 'M4']); put('b3', ['M2', 'M5', 'L2']); put('b4', ['S1', 'S2']); put('b5', ['L3', 'L4']); put('b6', ['M1', 'S4']);
+  return {
+    dishes: [
+      { id: 'd1', name: 'Gulasz wołowy', shelf: 90, notes: 'Z papryką, bez ostrej.', archived: false },
+      { id: 'd2', name: 'Leczo', shelf: 120, notes: '', archived: false },
+      { id: 'd3', name: 'Zupa pomidorowa', shelf: 90, notes: 'Bez makaronu, makaron osobno.', archived: false },
+      { id: 'd4', name: 'Pierogi ruskie', shelf: 60, notes: 'Mrozić najpierw na tacce.', archived: false },
+      { id: 'd5', name: 'Bigos', shelf: 180, notes: '', archived: false },
+      { id: 'd6', name: 'Curry z ciecierzycą', shelf: 90, notes: '', archived: false },
+      { id: 'd7', name: 'Sos boloński', shelf: 90, notes: '', archived: false },
+      { id: 'd8', name: 'Krem z dyni', shelf: 90, notes: '', archived: true },
+    ],
+    batches: [
+      { id: 'b0', dishId: 'd1', frozen: '2026-09-02', notes: '' },
+      { id: 'b7', dishId: 'd7', frozen: '2026-08-15', notes: '' },
+      { id: 'b1', dishId: 'd5', frozen: '2026-05-10', notes: '' },
+      { id: 'b4', dishId: 'd2', frozen: '2026-09-20', notes: '' },
+      { id: 'b2', dishId: 'd4', frozen: '2026-10-05', notes: '' },
+      { id: 'b6', dishId: 'd6', frozen: '2026-10-28', notes: '' },
+      { id: 'b3', dishId: 'd1', frozen: '2026-11-12', notes: 'Wyszedł trochę za słony.' },
+      { id: 'b5', dishId: 'd3', frozen: '2026-11-24', notes: '' },
+    ],
+    boxes,
+    takeouts: [
+      { batchId: 'b7', boxId: 'S5', taken: '2026-09-10' }, { batchId: 'b0', boxId: 'M2', taken: '2026-09-20' },
+      { batchId: 'b7', boxId: 'S6', taken: '2026-10-01' }, { batchId: 'b0', boxId: 'M5', taken: '2026-10-04' },
+      { batchId: 'b4', boxId: 'S5', taken: '2026-10-10' }, { batchId: 'b0', boxId: 'L2', taken: '2026-10-19' },
+      { batchId: 'b0', boxId: 'S3', taken: '2026-11-02' }, { batchId: 'b6', boxId: 'M6', taken: '2026-11-15' },
+      { batchId: 'b3', boxId: 'M7', taken: '2026-11-25' }, { batchId: 'b3', boxId: 'S3', taken: '2026-11-28' },
+    ],
+  };
+}
+
+let S = seed();
+const freshFill = () => ({ dishId: null, q: '', newDish: false, newName: '', newShelf: 90, date: iso(TODAY), sel: new Set() });
+let ui = { screen: 'login', param: null, history: [], fill: freshFill(), sheet: null, toast: null, boxFilter: 'all', dishQ: '', showArchived: false, addSize: 'M', addCount: 6, addPrint: true, printSel: new Set(), mode: 'phone', detail: null };
+const narrowMQ = window.matchMedia('(max-width: 760px)');
+const isDesk = () => ui.mode === 'desktop' && !narrowMQ.matches;
+const LIST_SCREENS = ['freezer', 'dishes', 'boxes'];
+let uid = 100;
+
+const dish = id => S.dishes.find(d => d.id === id);
+const batch = id => S.batches.find(b => b.id === id);
+const box = id => S.boxes.find(b => b.id === id);
+const live = () => S.boxes.filter(b => !b.retired);
+function expiry(bt) {
+  const d = dish(bt.dishId);
+  if (!d.shelf) return { status: 'none', left: null, date: null };
+  const date = iso(new Date(D(bt.frozen).getTime() + d.shelf * DAY));
+  const left = diff(TODAY, D(date));
+  return { date, left, status: left < 0 ? 'expired' : left <= 14 ? 'soon' : 'ok', pct: Math.min(100, Math.max(4, diff(D(bt.frozen), TODAY) / d.shelf * 100)) };
+}
+function pill(e) {
+  if (e.status === 'none') return '<span class="pill none">bez terminu</span>';
+  if (e.status === 'expired') return `<span class="pill expired">po terminie ${dni(-e.left)}</span>`;
+  if (e.status === 'soon') return `<span class="pill soon">${e.left === 0 ? 'termin mija dziś' : 'zjedz w ' + dni(e.left)}</span>`;
+  return `<span class="pill ok">do ${fmt(e.date)}</span>`;
+}
+const bar = e => `<div class="bar" aria-hidden="true"><i class="${e.status}" style="width:${e.status === 'none' ? 0 : e.pct}%"></i></div>`;
+const lastUsed = d => S.batches.filter(b => b.dishId === d.id).map(b => b.frozen).sort().pop();
+const inFreezer = d => live().filter(b => b.batchId && batch(b.batchId).dishId === d.id).length;
+const nextIds = (size, n) => { const max = Math.max(0, ...S.boxes.filter(b => b.size === size).map(b => +b.id.slice(1))); return Array.from({ length: n }, (_, i) => size + (max + 1 + i)); };
+const bySize = list => ['S', 'M', 'L'].map(s => [s, list.filter(b => b.size === s)]).filter(([, l]) => l.length);
+
+/* ---------- icons ---------- */
+const I = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  freezer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M5 10h14M8 6.5v1M8 13v2.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>',
+  dish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 8c0-1.5 1-1.5 1-3M14 8c0-1.5 1-1.5 1-3"/></svg>',
+  boxes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="4" width="7.5" height="7" rx="1.5"/><rect x="13" y="4" width="7.5" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg>',
+  print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/></svg>',
+  flake: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="3" width="42" height="42" rx="12" stroke-width="2.2"/><path d="M24 11v26M12.7 17.5l22.6 13M12.7 30.5l22.6-13M20 13.5l4 3 4-3M20 34.5l4-3 4 3"/></svg>',
+};
+
+/* ---------- QR ---------- */
+const qrCache = {};
+function qrSvg(text) {
+  if (qrCache[text]) return qrCache[text];
+  let n, dark;
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); n = q.getModuleCount(); dark = (r, c) => q.isDark(r, c); }
+  catch (e) { n = 25; let h = 7; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0; dark = (r, c) => ((r * 7 + c * 13 + h) % 5) < 2; }
+  let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (dark(r, c)) p += `M${c} ${r}h1v1h-1z`;
+  return qrCache[text] = `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges" aria-hidden="true"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#FFFFFF"/><path d="${p}" fill="#0B1620"/></svg>`;
+}
+
+/* ---------- screens ---------- */
+const TABS = [['freezer', 'Zamrażarka', I.freezer], ['fill', 'Napełnij', I.plus], ['dishes', 'Dania', I.dish], ['boxes', 'Pudełka', I.boxes]];
+const TAB_OF = { freezer: 'freezer', fill: 'fill', dishes: 'dishes', dish: 'dishes', boxes: 'boxes', print: 'boxes', scan: null };
+
+const screens = {
+  login() {
+    return { bare: `<div class="login">
+      <div class="brand">${I.flake}<h1>Freezly</h1><p>Twoja zamrażarka w pudełkach</p></div>
+      <form data-form="login">
+        <div class="field"><label for="secret">Hasło dostępu</label><input class="input" id="secret" type="password" value="lodowka-2026" autocomplete="current-password"></div>
+        <button class="btn primary big" type="submit">Wejdź</button>
+      </form>
+      <p class="hint">To urządzenie zostanie zapamiętane na rok.</p>
+    </div>` };
+  },
+
+  freezer() {
+    const full = live().filter(b => b.batchId), empty = live().filter(b => !b.batchId);
+    const groups = S.batches.map(bt => ({ bt, e: expiry(bt), boxes: full.filter(b => b.batchId === bt.id) })).filter(g => g.boxes.length)
+      .sort((a, b) => (a.e.date ? D(a.e.date) : Infinity) - (b.e.date ? D(b.e.date) : Infinity));
+    const expired = groups.filter(g => g.e.status === 'expired').reduce((n, g) => n + g.boxes.length, 0);
+    const selBatch = isDesk() && ui.detail && ui.detail[0] === 'scan' ? box(ui.detail[1])?.batchId : null;
+    return { title: 'Zamrażarka', body: `
+      <div class="stats">
+        <div class="stat"><b>${full.length}</b><span>pełnych</span></div>
+        <div class="stat"><b>${empty.length}</b><span>pustych</span></div>
+        <div class="stat ${expired ? 'alert' : ''}"><b>${expired}</b><span>po terminie</span></div>
+      </div>
+      <div class="section-h"><h2>W zamrażarce</h2><span>najkrótszy termin na górze</span></div>
+      <div class="list">${groups.map(({ bt, e, boxes }) => {
+        const d = dish(bt.dishId), age = diff(D(bt.frozen), TODAY);
+        return `<article class="card ${e.status === 'expired' ? 'expired' : ''} ${selBatch === bt.id ? 'sel' : ''}">
+          <div class="card-top"><button class="card-title" data-go="dish" data-p="${d.id}"><h3>${esc(d.name)}</h3></button>${pill(e)}</div>
+          <div class="meta">zamrożone ${fmt(bt.frozen)}, ${dni(age)} temu</div>
+          ${bar(e)}
+          <div class="chips">${boxes.map(b => `<button class="tag" data-go="scan" data-p="${b.id}">${b.id}</button>`).join('')}</div>
+        </article>`;
+      }).join('')}</div>` };
+  },
+
+  scan(id) {
+    const b = box(id);
+    if (!b) return { title: 'Skan naklejki', back: true, body: `<div class="hero-state">
+        <span class="tag xl ghost">${esc(id)}</span>
+        <h2>Takie pudełko nie istnieje</h2>
+        <p>Nie ma pudełka ${esc(id)} w Twojej zamrażarce. Sprawdź naklejkę albo dodaj pudełka w zakładce Pudełka.</p>
+        <button class="btn" data-tab="boxes">Przejdź do pudełek</button></div>` };
+    if (b.retired) return { title: 'Pudełko ' + b.id, back: true, body: `<div class="hero-state">
+        <span class="tag xl ghost">${b.id}</span><h2>Pudełko wycofane</h2><p>To pudełko nie jest już używane. Jego historia została zachowana.</p></div>` };
+    if (!b.batchId) return { title: 'Pudełko ' + b.id, back: true, body: `<div class="hero-state">
+        <span class="tag xl">${b.id}</span><span class="sizeword">pudełko ${SIZE[b.size]}</span>
+        <h2>Pudełko jest puste</h2>
+        <p>Możesz je napełnić z zakładki Napełnij.</p></div>
+        <div style="text-align:center"><button class="link quiet" data-act="askRetire" data-p="${b.id}">Wycofaj pudełko</button></div>` };
+    const bt = batch(b.batchId), d = dish(bt.dishId), e = expiry(bt), age = diff(D(bt.frozen), TODAY);
+    const sib = live().filter(x => x.batchId === bt.id && x.id !== b.id);
+    return { title: 'Pudełko ' + b.id, back: true, body: `
+      <div class="hero-state" style="padding-top:20px"><span class="tag xl">${b.id}</span><span class="sizeword">pudełko ${SIZE[b.size]}</span></div>
+      <div class="card">
+        <div class="card-top"><h3 style="font-size:21px">${esc(d.name)}</h3>${pill(e)}</div>
+        ${bar(e)}
+        <dl class="facts">
+          <dt>Zamrożone</dt><dd>${fmtY(bt.frozen)} (${dni(age)})</dd>
+          <dt>Zjeść do</dt><dd>${e.date ? fmtY(e.date) : 'bez terminu'}</dd>
+          ${bt.notes ? `<dt>Notatka</dt><dd>${esc(bt.notes)}</dd>` : ''}
+        </dl>
+      </div>
+      ${sib.length ? `<div class="field"><span class="step-h">Z tej partii w zamrażarce</span><div class="chips">${sib.map(x => `<button class="tag" data-go="scan" data-p="${x.id}">${x.id}</button>`).join('')}</div></div>` : '<p class="note">To ostatnie pudełko z tej partii.</p>'}
+      <button class="link" data-go="dish" data-p="${d.id}">Zobacz danie i historię</button>`,
+      action: `<button class="btn primary big" data-act="askTake" data-p="${b.id}">Wyjmij z zamrażarki</button>` };
+  },
+
+  fill() {
+    const f = ui.fill, empty = live().filter(b => !b.batchId);
+    const n = f.sel.size, ready = n && (f.newDish ? f.newName.trim() : f.dishId);
+    return { title: 'Napełnij pudełka', body: `
+      <div class="field f-dish"><span class="step-h">Danie</span>
+        ${f.newDish ? `<div class="newdish">
+            <div class="field"><label for="ndName">Nazwa nowego dania</label><input class="input" id="ndName" data-bind="newName" value="${esc(f.newName)}" placeholder="np. Kotlety z indyka"></div>
+            <div class="field"><label for="ndShelf">Termin przydatności</label><select class="input" id="ndShelf" data-bind="newShelf">${SHELF.map(([v, l]) => `<option value="${v}" ${+f.newShelf === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <button class="link quiet" data-act="toggleNew" style="align-self:flex-start">Wybierz istniejące danie</button>
+          </div>` : `
+          <input class="input" id="fillQ" data-q="fill" value="${esc(f.q)}" placeholder="Szukaj dania" autocomplete="off">
+          <div class="pick" id="fillList">${fillList()}</div>
+          <button class="link" data-act="toggleNew" style="align-self:flex-start">+ Nowe danie</button>`}
+      </div>
+      <div class="field f-date"><label for="fillDate">Data zamrożenia</label><input class="input" type="date" id="fillDate" data-bind="date" value="${f.date}" max="${iso(TODAY)}"></div>
+      <div class="field f-boxes"><span class="step-h">Puste pudełka (${empty.length})</span>
+        ${bySize(empty).map(([s, l]) => `<div class="sizegroup"><h4>${s}, ${SIZE[s]}</h4><div class="boxgrid">${l.map(b => `<button class="boxsel ${f.sel.has(b.id) ? 'on' : ''}" data-act="toggleSel" data-p="${b.id}" aria-pressed="${f.sel.has(b.id)}">${b.id}</button>`).join('')}</div></div>`).join('') || '<p class="note">Nie masz pustych pudełek. Dodaj nowe w zakładce Pudełka.</p>'}
+      </div>`,
+      action: `<button class="btn primary big" data-act="doFill" ${ready ? '' : 'disabled'}>${n ? `Zamroź w ${n} ${pluralBox(n)}` : 'Zaznacz pudełka'}</button>` };
+  },
+
+  dishes() {
+    return { title: 'Dania', body: `
+      <input class="input" id="dishQ" data-q="dishes" value="${esc(ui.dishQ)}" placeholder="Szukaj dania" autocomplete="off">
+      <div class="pick" id="dishList">${dishList()}</div>
+      <button class="link quiet" data-act="toggleArchived" style="align-self:flex-start">${ui.showArchived ? 'Ukryj zarchiwizowane' : `Pokaż zarchiwizowane (${S.dishes.filter(d => d.archived).length})`}</button>
+      ${ui.showArchived ? `<div class="pick">${S.dishes.filter(d => d.archived).map(d => `<button data-go="dish" data-p="${d.id}"><span><span class="nm">${esc(d.name)}</span><br><span class="sub">zarchiwizowane</span></span></button>`).join('')}</div>` : ''}`,
+      action: `<button class="btn primary big" data-act="openNewDish">+ Nowe danie</button>` };
+  },
+
+  dish(id) {
+    const d = dish(id), bts = S.batches.filter(b => b.dishId === id).sort((a, b) => b.frozen.localeCompare(a.frozen));
+    const tk = S.takeouts.filter(t => batch(t.batchId).dishId === id).sort((a, b) => b.taken.localeCompare(a.taken));
+    const avg = tk.length ? Math.round(tk.reduce((s, t) => s + diff(D(batch(t.batchId).frozen), D(t.taken)), 0) / tk.length) : null;
+    return { title: d.name, back: true, body: `
+      <div class="field"><h2 style="font-size:24px">${esc(d.name)}</h2>
+        <span class="meta">Termin przydatności: ${shelfLabel(d.shelf)}${d.archived ? ', zarchiwizowane' : ''}</span>
+        ${d.notes ? `<p class="note" style="color:var(--ink)">${esc(d.notes)}</p>` : ''}</div>
+      <div class="stats">
+        <div class="stat"><b>${inFreezer(d)}</b><span>w zamrażarce</span></div>
+        <div class="stat"><b>${tk.length}</b><span>zjedzonych</span></div>
+        <div class="stat"><b>${avg ?? '–'}</b><span>śr. dni w zamr.</span></div>
+      </div>
+      <div class="section-h"><h2>Partie</h2><span>${bts.length}</span></div>
+      <div class="list">${bts.map(bt => {
+        const now = live().filter(b => b.batchId === bt.id), eaten = S.takeouts.filter(t => t.batchId === bt.id).length, e = expiry(bt);
+        return `<div class="card"><div class="card-top"><span><b>${fmtY(bt.frozen)}</b><br><span class="meta">${now.length + eaten} ${pluralBoxes(now.length + eaten)}, zjedzone ${eaten}</span></span>${now.length ? pill(e) : '<span class="pill none">zjedzona</span>'}</div>
+          ${bt.notes ? `<span class="meta">${esc(bt.notes)}</span>` : ''}
+          ${now.length ? `<div class="chips">${now.map(b => `<button class="tag" data-go="scan" data-p="${b.id}">${b.id}</button>`).join('')}</div>` : ''}</div>`;
+      }).join('') || '<p class="note">To danie nie było jeszcze mrożone.</p>'}</div>
+      <div class="section-h"><h2>Historia wyjęć</h2><span>${tk.length}</span></div>
+      <div class="hist">${tk.map(t => `<div><b>${fmtY(t.taken)}</b><span>${t.boxId}, ${dni(diff(D(batch(t.batchId).frozen), D(t.taken)))} w zamrażarce</span></div>`).join('') || '<p class="note">Jeszcze nic nie wyjęto.</p>'}</div>`,
+      action: `<button class="btn" data-act="toast" data-msg="W aplikacji otworzy się formularz edycji dania.">Edytuj</button><button class="btn" data-act="archive" data-p="${d.id}">${d.archived ? 'Przywróć' : 'Archiwizuj'}</button>` };
+  },
+
+  boxes() {
+    const all = live(), f = ui.boxFilter;
+    const shown = all.filter(b => f === 'all' || (f === 'empty' ? !b.batchId : !!b.batchId));
+    const retired = S.boxes.filter(b => b.retired);
+    return { title: 'Pudełka', body: `
+      <div class="stats">${['S', 'M', 'L'].map(s => { const l = all.filter(b => b.size === s); return `<div class="stat"><b>${l.length}</b><span>${s}, ${SIZE[s]}, puste ${l.filter(b => !b.batchId).length}</span></div>`; }).join('')}</div>
+      <div class="seg" role="group" aria-label="Filtr">${[['all', 'Wszystkie'], ['empty', 'Puste'], ['full', 'Pełne']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="boxFilter" data-p="${k}">${l}</button>`).join('')}</div>
+      ${bySize(shown).map(([s, l]) => `<div class="sizegroup"><h4>${s}, ${SIZE[s]}</h4><div class="tiles">${l.map(b => {
+        if (!b.batchId) return `<button class="tile empty" data-go="scan" data-p="${b.id}"><span class="tid"><i class="dot"></i>${b.id}</span><span class="tst">puste</span></button>`;
+        const bt = batch(b.batchId), e = expiry(bt);
+        return `<button class="tile" data-go="scan" data-p="${b.id}"><span class="tid"><i class="dot ${e.status}"></i>${b.id}</span><span class="tst">${esc(dish(bt.dishId).name)}</span></button>`;
+      }).join('')}</div></div>`).join('')}
+      ${retired.length ? `<p class="note">Wycofane: ${retired.map(b => b.id).join(', ')}</p>` : ''}`,
+      action: `<button class="btn" data-go="print">Drukuj naklejki</button><button class="btn primary" data-act="openAdd">Dodaj pudełka</button>` };
+  },
+
+  print() {
+    const sel = ui.printSel, all = live(), picked = all.filter(b => sel.has(b.id));
+    const sheets = Math.max(1, Math.ceil(picked.length / 24));
+    const labels = Array.from({ length: 24 }, (_, i) => picked[i]);
+    return { title: 'Druk naklejek', back: true, body: `
+      <p class="note">Arkusz A4 z 24 naklejkami 70 × 37 mm. W aplikacji będzie to osobna strona przygotowana do druku. Można ją wydrukować albo zapisać jako PDF.</p>
+      <div class="chips">
+        <button class="btn" style="padding:7px 12px" data-act="selPrint" data-p="all">Wszystkie</button>
+        ${['S', 'M', 'L'].map(s => `<button class="btn" style="padding:7px 12px" data-act="selPrint" data-p="${s}">Tylko ${s}</button>`).join('')}
+        <button class="btn" style="padding:7px 12px" data-act="selPrint" data-p="none">Wyczyść</button>
+      </div>
+      ${bySize(all).map(([s, l]) => `<div class="sizegroup"><h4>${s}, ${SIZE[s]}</h4><div class="boxgrid">${l.map(b => `<button class="boxsel ${sel.has(b.id) ? 'on' : ''}" data-act="togglePrint" data-p="${b.id}" aria-pressed="${sel.has(b.id)}">${b.id}</button>`).join('')}</div></div>`).join('')}
+      <div class="sheetwrap">
+        <div class="section-h"><h2>Podgląd</h2><span>${picked.length ? `${picked.length} ${picked.length === 1 ? 'naklejka' : 'naklejek'}, ${sheets} ${sheets === 1 ? 'arkusz' : 'arkusze'}` : 'nic nie zaznaczono'}</span></div>
+        <div class="paper">${labels.map(b => b ? `<div class="lbl"><div class="qr">${qrSvg('https://freezly.twojadomena.pl/b/' + b.id)}</div><div class="lt"><b>${b.id}</b><small>${SIZE[b.size]}</small><small>freezly</small></div></div>` : '<div class="lbl blank"></div>').join('')}</div>
+      </div>`,
+      action: `<button class="btn primary big" data-act="doPrint" ${picked.length ? '' : 'disabled'}>Drukuj ${picked.length || ''} ${picked.length === 1 ? 'naklejkę' : 'naklejki'}</button>` };
+  },
+};
+
+function fillList() {
+  const q = ui.fill.q.trim().toLowerCase();
+  const list = S.dishes.filter(d => !d.archived && d.name.toLowerCase().includes(q)).sort((a, b) => (lastUsed(b) || '').localeCompare(lastUsed(a) || ''));
+  return list.map(d => `<button class="${ui.fill.dishId === d.id ? 'on' : ''}" data-act="pickDish" data-p="${d.id}">
+    <span><span class="nm">${esc(d.name)}</span><br><span class="sub">termin ${shelfLabel(d.shelf)}${lastUsed(d) ? `, ostatnio ${fmt(lastUsed(d))}` : ''}</span></span><i class="radio"></i></button>`).join('')
+    || `<button data-act="toggleNew"><span class="sub">Brak „${esc(ui.fill.q)}”. Dodaj jako nowe danie.</span></button>`;
+}
+function dishList() {
+  const q = ui.dishQ.trim().toLowerCase();
+  return S.dishes.filter(d => !d.archived && d.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'pl')).map(d => {
+    const n = inFreezer(d);
+    const cur = isDesk() && ui.detail && ui.detail[0] === 'dish' && ui.detail[1] === d.id;
+    return `<button class="${cur ? 'cur' : ''}" data-go="dish" data-p="${d.id}"><span><span class="nm">${esc(d.name)}</span><br><span class="sub">termin ${shelfLabel(d.shelf)}${lastUsed(d) ? `, ostatnio ${fmt(lastUsed(d))}` : ''}</span></span>${n ? `<span class="tag">${n}</span>` : ''}</button>`;
+  }).join('') || '<p class="note" style="padding:12px 14px">Nic nie znaleziono.</p>';
+}
+
+/* ---------- sheets ---------- */
+const sheets = {
+  take(id) {
+    const b = box(id), d = dish(batch(b.batchId).dishId);
+    return `<h2>Wyjąć ${esc(d.name)} z ${b.id}?</h2><p>Pudełko stanie się puste, a wyjęcie trafi do historii dania.</p>
+      <div class="btns"><button class="btn primary big" data-act="doTake" data-p="${b.id}">Wyjmij</button><button class="btn big" data-act="close">Anuluj</button></div>`;
+  },
+  retire(id) {
+    return `<h2>Wycofać pudełko ${id}?</h2><p>Nie będzie można go napełnić. Skan jego naklejki pokaże, że jest wycofane. Historia zostanie zachowana.</p>
+      <div class="btns"><button class="btn danger big" data-act="doRetire" data-p="${id}">Wycofaj</button><button class="btn big" data-act="close">Anuluj</button></div>`;
+  },
+  add() {
+    const ids = nextIds(ui.addSize, ui.addCount);
+    return `<h2>Dodaj pudełka</h2>
+      <div class="field"><span class="step-h">Rozmiar</span><div class="seg">${['S', 'M', 'L'].map(s => `<button class="${ui.addSize === s ? 'on' : ''}" data-act="addSize" data-p="${s}">${s}, ${SIZE[s]}</button>`).join('')}</div></div>
+      <div class="field"><span class="step-h">Ile</span><div class="stepper"><button data-act="addCount" data-p="-1" aria-label="Mniej">−</button><b>${ui.addCount}</b><button data-act="addCount" data-p="1" aria-label="Więcej">+</button></div></div>
+      <div class="field"><span class="step-h">Zostaną utworzone</span><div class="chips">${ids.map(i => `<span class="tag">${i}</span>`).join('')}</div></div>
+      <label class="check"><input type="checkbox" id="addPrint" data-act="addPrint" ${ui.addPrint ? 'checked' : ''}> Potem przejdź do druku naklejek</label>
+      <div class="btns"><button class="btn primary big" data-act="doAdd">Dodaj ${ui.addCount} ${pluralBoxes(ui.addCount)}</button><button class="btn big" data-act="close">Anuluj</button></div>`;
+  },
+  newDish() {
+    return `<h2>Nowe danie</h2>
+      <div class="field"><label for="sdName">Nazwa</label><input class="input" id="sdName" placeholder="np. Kotlety z indyka"></div>
+      <div class="field"><label for="sdShelf">Termin przydatności</label><select class="input" id="sdShelf">${SHELF.map(([v, l]) => `<option value="${v}" ${v === 90 ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="sdNotes">Notatka</label><input class="input" id="sdNotes" placeholder="opcjonalnie"></div>
+      <div class="btns"><button class="btn primary big" data-act="doNewDish">Zapisz danie</button><button class="btn big" data-act="close">Anuluj</button></div>`;
+  },
+};
+
+/* ---------- render ---------- */
+const app = document.getElementById('app');
+const DEMO = [
+  ['Start', [['login', null, 'Logowanie'], ['freezer', null, 'Zamrażarka']]],
+  ['Skan naklejki', [['scan', 'M2', 'Pełne: M2'], ['scan', 'M6', 'Puste: M6'], ['scan', 'X9', 'Nie istnieje: X9']]],
+  ['Napełnianie i dania', [['fill', null, 'Napełnij'], ['dishes', null, 'Dania'], ['dish', 'd1', 'Danie: Gulasz']]],
+  ['Pudełka', [['boxes', null, 'Pudełka'], ['print', null, 'Druk naklejek']]],
+];
+function renderDemo() {
+  const isOn = (s, p) => (ui.screen === s && (p === null || ui.param === p)) || (isDesk() && ui.detail && ui.detail[0] === s && ui.detail[1] === p);
+  document.getElementById('demoMode').innerHTML = [['phone', 'Telefon'], ['desktop', 'Desktop']].map(([k, l]) => `<button class="${ui.mode === k ? 'on' : ''}" data-act="mode" data-p="${k}">${l}</button>`).join('');
+  document.getElementById('demoNav').innerHTML = DEMO.map(([g, items]) => `<span class="demo-group">${g}</span>` + items.map(([s, p, l]) =>
+    `<button class="${isOn(s, p) ? 'on' : ''}" data-demo="${s}" data-p="${p ?? ''}">${l}</button>`).join('')).join('')
+    + '<span class="demo-group">Makieta</span><button data-act="reset">Przywróć przykładowe dane</button>';
+}
+const PATHS = { login: '/login', freezer: '/', fill: '/napelnij', dishes: '/dania', dish: '/dania/', boxes: '/pudelka', print: '/pudelka/druk', scan: '/b/' };
+const SIDE = [['freezer', 'Zamrażarka', I.freezer], ['fill', 'Napełnij', I.plus], ['dishes', 'Dania', I.dish], ['boxes', 'Pudełka', I.boxes], ['print', 'Druk naklejek', I.print]];
+function defaultDetail(screen) {
+  if (screen === 'freezer') {
+    const full = live().filter(b => b.batchId);
+    const first = S.batches.filter(bt => full.some(b => b.batchId === bt.id))
+      .sort((a, b) => { const ea = expiry(a), eb = expiry(b); return (ea.date ? D(ea.date) : Infinity) - (eb.date ? D(eb.date) : Infinity); })[0];
+    return first ? ['scan', full.find(b => b.batchId === first.id).id] : null;
+  }
+  if (screen === 'dishes') return ['dish', S.dishes.find(d => !d.archived)?.id];
+  if (screen === 'boxes') return ['scan', live()[0]?.id];
+  return null;
+}
+function renderDesk() {
+  if (ui.screen === 'login') {
+    return `<div class="winbar"><i></i><i></i><i></i><span>freezly.twojadomena.pl/login</span></div>${screens.login().bare}`;
+  }
+  const v = screens[ui.screen](ui.param);
+  const withDetail = LIST_SCREENS.includes(ui.screen);
+  const det = withDetail && ui.detail ? screens[ui.detail[0]](ui.detail[1]) : null;
+  const path = det ? PATHS[ui.detail[0]] + (ui.detail[0] === 'scan' ? ui.detail[1] : ui.detail[1]) : PATHS[ui.screen];
+  const sideOn = ui.screen;
+  return `<div class="winbar"><i></i><i></i><i></i><span>freezly.twojadomena.pl${esc(path)}</span></div>
+    <div class="desk-grid ${withDetail ? 'with-detail' : ''}">
+      <nav class="side"><div class="brandrow">${I.flake}Freezly</div>
+        ${SIDE.map(([k, l, ic]) => `<button class="${sideOn === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${l}</span></button>`).join('')}
+        <div class="side-foot">Zalogowano na tym urządzeniu</div></nav>
+      <section class="pane"><header class="pane-h"><h1>${esc(v.title)}</h1></header>
+        <main class="screen s-${ui.screen}">${v.body}</main>
+        ${v.action ? `<div class="actionbar">${v.action}</div>` : ''}</section>
+      ${withDetail ? `<aside class="detail">${det ? `<div class="detail-h"><span>${ui.detail[0] === 'scan' ? 'Pudełko' : 'Danie'}</span><button class="iconbtn" data-act="closeDetail" aria-label="Zamknij panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="screen">${det.body}</div>${det.action ? `<div class="actionbar">${det.action}</div>` : ''}`
+        : `<p class="empty-detail">Wybierz pudełko albo danie, żeby zobaczyć szczegóły.</p>`}</aside>` : ''}
+    </div>`;
+}
+function render() {
+  const frame = document.getElementById('frame');
+  frame.className = isDesk() ? 'desk' : 'phone';
+  if (isDesk()) {
+    let html = renderDesk();
+    if (ui.sheet) html += `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${sheets[ui.sheet[0]](ui.sheet[1])}</div></div>`;
+    if (ui.toast) html += `<div class="toast" role="status">${esc(ui.toast)}</div>`;
+    app.innerHTML = html;
+    renderDemo();
+    return;
+  }
+  const v = screens[ui.screen](ui.param);
+  const tab = TAB_OF[ui.screen];
+  let html = '';
+  if (v.bare) html = v.bare;
+  else {
+    html += `<header class="app-header">${v.back ? `<button class="iconbtn" data-act="back" aria-label="Wstecz">${I.back}</button>` : ''}<h1>${esc(v.title)}</h1></header>`;
+    html += `<main class="screen">${v.body}</main>`;
+    if (v.action) html += `<div class="actionbar">${v.action}</div>`;
+    html += `<nav class="tabbar">${TABS.map(([k, l, ic]) => `<button class="tab ${k === 'fill' ? 'fill' : ''} ${tab === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${l}</span></button>`).join('')}</nav>`;
+  }
+  if (ui.sheet) html += `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${sheets[ui.sheet[0]](ui.sheet[1])}</div></div>`;
+  if (ui.toast) html += `<div class="toast" role="status">${esc(ui.toast)}</div>`;
+  app.innerHTML = html;
+  renderDemo();
+}
+let toastTimer;
+function toast(msg) { ui.toast = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast = null; render(); }, 2800); }
+function go(screen, param = null, reset = false) {
+  if (isDesk()) {
+    ui.sheet = null;
+    if (screen === 'scan' || screen === 'dish') {
+      ui.detail = [screen, param];
+      if (!LIST_SCREENS.includes(ui.screen)) ui.screen = screen === 'dish' ? 'dishes' : 'boxes';
+    } else {
+      ui.screen = screen; ui.param = param; ui.detail = defaultDetail(screen);
+    }
+    ui.history = [];
+    render();
+    app.querySelectorAll(screen === 'scan' || screen === 'dish' ? '.detail .screen' : '.screen').forEach(s => s.scrollTop = 0);
+    return;
+  }
+  if (reset) ui.history = []; else ui.history.push([ui.screen, ui.param]);
+  ui.screen = screen; ui.param = param; ui.sheet = null; render();
+  const sc = app.querySelector('.screen'); if (sc) sc.scrollTop = 0;
+  if (window.innerWidth <= 760) window.scrollTo(0, 0);
+}
+
+/* ---------- actions ---------- */
+const act = {
+  mode(el) {
+    const m = el.dataset.p;
+    if (m === ui.mode) return;
+    ui.mode = m; ui.sheet = null; ui.history = [];
+    if (m === 'desktop') {
+      if (ui.screen === 'scan' || ui.screen === 'dish') { ui.detail = [ui.screen, ui.param]; ui.screen = ui.screen === 'dish' ? 'dishes' : 'freezer'; ui.param = null; }
+      else ui.detail = defaultDetail(ui.screen);
+    }
+    render();
+  },
+  closeDetail() { ui.detail = null; render(); },
+  back() { const h = ui.history.pop() || ['freezer', null]; ui.screen = h[0]; ui.param = h[1]; render(); },
+  close() { ui.sheet = null; render(); },
+  scrim(el, ev) { if (ev.target === el) act.close(); },
+  reset() { S = seed(); ui.fill = freshFill(); ui.printSel = new Set(); go('freezer', null, true); toast('Przywrócono przykładowe dane.'); render(); },
+  toast(el) { toast(el.dataset.msg); render(); },
+  askTake(el) { ui.sheet = ['take', el.dataset.p]; render(); },
+  doTake(el) {
+    const b = box(el.dataset.p);
+    S.takeouts.push({ batchId: b.batchId, boxId: b.id, taken: iso(TODAY) }); b.batchId = null; ui.sheet = null;
+    toast(`Wyjęte. ${b.id} jest teraz puste.`); render();
+  },
+  askRetire(el) { ui.sheet = ['retire', el.dataset.p]; render(); },
+  doRetire(el) { box(el.dataset.p).retired = true; ui.sheet = null; toast(`Pudełko ${el.dataset.p} wycofane.`); render(); },
+  toggleNew() { ui.fill.newDish = !ui.fill.newDish; if (ui.fill.newDish && ui.fill.q) ui.fill.newName = ui.fill.q; render(); },
+  pickDish(el) { ui.fill.dishId = el.dataset.p; render(); },
+  toggleSel(el) { const s = ui.fill.sel, id = el.dataset.p; s.has(id) ? s.delete(id) : s.add(id); render(); },
+  doFill() {
+    const f = ui.fill; let dishId = f.dishId;
+    if (f.newDish) { dishId = 'd' + (++uid); S.dishes.push({ id: dishId, name: f.newName.trim(), shelf: +f.newShelf, notes: '', archived: false }); }
+    const bid = 'b' + (++uid); S.batches.push({ id: bid, dishId, frozen: f.date, notes: '' });
+    f.sel.forEach(id => box(id).batchId = bid);
+    toast(`Zamrożono: ${dish(dishId).name}, ${f.sel.size} ${pluralBoxes(f.sel.size)}.`);
+    ui.fill = freshFill(); go('freezer', null, true);
+  },
+  toggleArchived() { ui.showArchived = !ui.showArchived; render(); },
+  openNewDish() { ui.sheet = ['newDish']; render(); app.querySelector('#sdName')?.focus(); },
+  doNewDish() {
+    const name = app.querySelector('#sdName').value.trim();
+    if (!name) { app.querySelector('#sdName').focus(); return; }
+    S.dishes.push({ id: 'd' + (++uid), name, shelf: +app.querySelector('#sdShelf').value, notes: app.querySelector('#sdNotes').value.trim(), archived: false });
+    ui.sheet = null; toast(`Dodano danie: ${name}.`); render();
+  },
+  archive(el) { const d = dish(el.dataset.p); d.archived = !d.archived; toast(d.archived ? 'Danie zarchiwizowane. Historia została zachowana.' : 'Danie przywrócone.'); render(); },
+  boxFilter(el) { ui.boxFilter = el.dataset.p; render(); },
+  openAdd() { ui.sheet = ['add']; render(); },
+  addSize(el) { ui.addSize = el.dataset.p; render(); },
+  addCount(el) { ui.addCount = Math.min(24, Math.max(1, ui.addCount + +el.dataset.p)); render(); },
+  addPrint(el) { ui.addPrint = el.checked; },
+  doAdd() {
+    const ids = nextIds(ui.addSize, ui.addCount);
+    ids.forEach(id => S.boxes.push({ id, size: ui.addSize, batchId: null, retired: false }));
+    toast(`Dodano pudełka ${ids[0]}–${ids[ids.length - 1]}.`);
+    if (ui.addPrint) { ui.printSel = new Set(ids); go('print'); } else { ui.sheet = null; render(); }
+  },
+  togglePrint(el) { const s = ui.printSel, id = el.dataset.p; s.has(id) ? s.delete(id) : s.add(id); render(); },
+  selPrint(el) { const p = el.dataset.p; ui.printSel = new Set(p === 'none' ? [] : live().filter(b => p === 'all' || b.size === p).map(b => b.id)); render(); },
+  doPrint() { toast('W aplikacji otworzy się okno druku przeglądarki. Możesz tam też zapisać PDF.'); render(); },
+};
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act],[data-go],[data-tab],[data-demo]');
+  if (!el) return;
+  if (el.dataset.act) { if (el.type === 'checkbox') { act[el.dataset.act](el, ev); return; } act[el.dataset.act](el, ev); return; }
+  if (el.dataset.go) return go(el.dataset.go, el.dataset.p || null);
+  if (el.dataset.tab) return go(el.dataset.tab, null, true);
+  if (el.dataset.demo) return go(el.dataset.demo, el.dataset.p || null, true);
+});
+document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.dataset.form === 'login') go('freezer', null, true); });
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.dataset.q === 'fill') { ui.fill.q = el.value; document.getElementById('fillList').innerHTML = fillList(); }
+  else if (el.dataset.q === 'dishes') { ui.dishQ = el.value; document.getElementById('dishList').innerHTML = dishList(); }
+  else if (el.dataset.bind) {
+    ui.fill[el.dataset.bind] = el.value;
+    if (el.dataset.bind === 'newName') {
+      const btn = app.querySelector('[data-act="doFill"]'); const n = ui.fill.sel.size;
+      if (btn) btn.disabled = !(n && el.value.trim());
+    }
+  }
+});
+
+narrowMQ.addEventListener('change', () => render());
+render();
+</script>
