@@ -21,7 +21,7 @@
 
 ## 4. Release
 
-- [ ] 4.1 Run `npm test` and `npm run typecheck`, apply `npm run db:migrate:remote`, then `npm run deploy`; verify on https://freezly.omiotech.pl that registering, listing, retiring/restoring and `/b/<id>` work in production
+- [x] 4.1 Run `npm test` and `npm run typecheck`, apply `npm run db:migrate:remote`, then `npm run deploy`; verify on https://freezly.omiotech.pl that registering, listing, retiring/restoring and `/b/<id>` work in production
 - [x] 4.2 Note in `CLAUDE.md` where box logic lives (`app/lib/boxes.ts`, `boxes.server.ts`, `box-actions.server.ts`) and that box IDs are never reused or deleted; verify the file reads correctly
 
 ## Workflow follow-up
