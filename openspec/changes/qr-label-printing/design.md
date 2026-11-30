@@ -78,6 +78,10 @@ The page also says to print at 100% scale ("Skala: 100% / Rzeczywisty rozmiar"),
 - **Redirect.** When `print` is set, the action redirects to `/boxes/print?box=…` with the new IDs instead of to `/boxes`. The flash message stays, so the confirmation is still shown.
 - **URL length.** 24 IDs make a URL of about 200 characters, which is fine.
 
+## Resolved During Implementation
+
+- **Fixed QR mask.** Decision 2 assumed encoding takes well under a millisecond. It does not with `uqr`'s automatic mask selection, which scores all 8 masks: about 0.8 ms per code, so about 20 ms for a sheet of 24. That exceeds the Workers free-plan CPU budget. With a fixed mask (pattern 3, the one `uqr` picks most often for box URLs) a code takes about 0.07 ms, so a sheet takes about 2 ms. Every mask is valid per the QR standard, and automatic selection only slightly improves robustness. A unit test guards the cost, and scanning a real printed label (task 4.2) confirms readability.
+
 ## Risks / Trade-offs
 
 - [The owner prints with "fit to page" and labels shrink] → A note on the page about 100% scale; the layout stays readable even at 95%.

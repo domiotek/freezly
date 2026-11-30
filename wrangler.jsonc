@@ -17,6 +17,8 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Origin encoded in QR stickers; never derived from the request host.
+	"vars": { "PUBLIC_URL": "https://freezly.omiotech.pl" },
 	"observability": {
 		"enabled": true
 	},

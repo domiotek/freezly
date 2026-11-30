@@ -24,25 +24,28 @@ import type { loader as boxesLoader } from "./boxes";
 
 export const meta: Route.MetaFunction = () => [{ title: "Dodaj pudełka · Freezly" }];
 
-type ActionData = { errors: RegistrationErrors & { form?: string }; size: string; count: string };
+type ActionData = { errors: RegistrationErrors & { form?: string }; size: string; count: string; print: boolean };
 
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const size = String(form.get("size") ?? "");
   const count = String(form.get("count") ?? "");
+  const print = form.get("print") !== null;
   const input = validateRegistration(size, count);
-  if (!input.ok) return data<ActionData>({ errors: input.errors, size, count }, { status: 400 });
+  if (!input.ok) return data<ActionData>({ errors: input.errors, size, count, print }, { status: 400 });
 
   let ids: string[];
   try {
     ids = await registerBoxes(input.size, input.count);
   } catch (error) {
     if (!(error instanceof RegistrationConflictError)) throw error;
-    return data<ActionData>({ errors: { form: "Numery właśnie się zmieniły. Spróbuj ponownie." }, size, count }, { status: 409 });
+    return data<ActionData>({ errors: { form: "Numery właśnie się zmieniły. Spróbuj ponownie." }, size, count, print }, { status: 409 });
   }
 
   const word = ids.length === 1 ? "pudełko" : "pudełka";
-  return redirect(`/boxes${pageQuery(request)}`, {
+  // "Potem przejdź do druku naklejek": open Druk naklejek with exactly the new boxes.
+  const to = print ? `/boxes/print?${ids.map((id) => `box=${id}`).join("&")}` : `/boxes${pageQuery(request)}`;
+  return redirect(to, {
     headers: { "Set-Cookie": flashCookieHeader(`Dodano ${word} ${rangeLabel(ids)}.`, request) },
   });
 }
@@ -108,6 +111,10 @@ export default function NewBoxes({ actionData }: Route.ComponentProps) {
             )}
           </div>
         )}
+        <label className="check">
+          <input type="checkbox" name="print" value="1" defaultChecked={actionData ? actionData.print : true} />
+          Potem przejdź do druku naklejek
+        </label>
         {errors?.form && <p className="form-error">{errors.form}</p>}
         <div className="btns">
           <button className="btn primary big" type="submit" disabled={busy || (hydrated && !countValid)}>

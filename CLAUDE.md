@@ -34,6 +34,7 @@ Wrangler is a project dependency: use `npx wrangler …`, never a global install
 - Dishes and the freezer: pure logic in `app/lib/dishes.ts` (validation, name keys, dish history) and `app/lib/use-by.ts` (use-by date, status, ordering); queries in `app/lib/dishes.server.ts` and `app/lib/freezer.server.ts` (fill, take-out, overview). Dates in `app/lib/dates.ts`.
 - UI pieces ported from the mockups: `app/components/box-ui.tsx`, `box-detail.tsx`, `freezer-ui.tsx`, `fill-ui.tsx`. `split-view.tsx` is the list-and-detail layout shared by Zamrażarka (`/` with `/b/:id`), Dania and Pudełka.
 - `app/lib/flash.server.ts`: one-time confirmation message carried across an action's redirect; the layout loader shows and clears it.
+- QR stickers: `app/lib/labels.server.ts` (QR as SVG via `uqr`, server-only), `app/components/label-sheet.tsx` (A4 pages in mm), `routes/print.tsx` (`/boxes/print?box=…`). The physical sizes and the `@page` / `@media print` rules are at the end of `app/app.css` ("label sheets"): plain A4, 10 mm margin, 3 × 8 labels.
 - `workers/app.ts`: Worker entry; only adds response headers.
 - `openspec/`: specs and changes (OpenSpec workflow). `design/mockups/index.html`: approved UI prototype; follow it for new screens.
 
@@ -42,6 +43,7 @@ Wrangler is a project dependency: use `npx wrangler …`, never a global install
 - Data changes happen only in actions (POST forms), never in loaders. The session cookie is `SameSite=Lax`, which protects POSTs from cross-site use but not GETs.
 - Nothing with history is hard-deleted: dishes are archived, boxes are retired.
 - URLs `/b/<box id>` are printed on QR stickers and must keep working forever.
+- QR codes encode `env.PUBLIC_URL` (set in `wrangler.jsonc` `vars`), never the request host, so stickers printed from a dev server still point at production. The QR mask is fixed on purpose: automatic mask selection costs ~20 ms CPU per sheet, over the free-plan budget.
 - Box IDs (`S1`, `M6`, `L3`) are never reused or deleted: a new box gets the highest number ever used for its size plus one, retired boxes included.
 - Build redirect targets in loaders and actions from the route (see `pageQuery`), never from `request.url`: requests made with JavaScript arrive as `<path>.data?_routes=…`.
 - "Use by" is computed on read (freeze date + the dish's current shelf life) and never stored. Freeze and takeout dates are calendar strings `YYYY-MM-DD` in Europe/Warsaw (`todayIn()`), never `Date` objects or UTC days.

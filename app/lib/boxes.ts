@@ -54,10 +54,15 @@ export function rangeLabel(ids: string[]): string {
 
 /** Polish plural for a box count: 1 pudełko, 2–4 pudełka, 5+ pudełek (but 22 pudełka, 12 pudełek). */
 export function pluralBoxes(n: number): string {
-  if (n === 1) return "pudełko";
+  return plural(n, "pudełko", "pudełka", "pudełek");
+}
+
+/** Polish count noun: 1 → one, 2–4 (but not 12–14), 22–24… → few, everything else → many. */
+export function plural(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
   const last = n % 10;
   const lastTwo = n % 100;
-  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "pudełka" : "pudełek";
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
 }
 
 export type RegistrationErrors = { size?: string; count?: string };
