@@ -78,7 +78,7 @@
 
 ## 5. Release
 
-- [ ] 5.1 Run `npm test`, `npm run typecheck` and `npm run build`, and check that no server code reaches `build/client`. Then run `npm run db:migrate:remote` and `npm run deploy`. Verify on https://freezly.omiotech.pl that `/b/<id>` still redirects to login when logged out. The owner confirms create dish → fill → overview → take out → dish history on the phone.
+- [x] 5.1 Run `npm test`, `npm run typecheck` and `npm run build`, and check that no server code reaches `build/client`. Then run `npm run db:migrate:remote` and `npm run deploy`. Verify on https://freezly.omiotech.pl that `/b/<id>` still redirects to login when logged out. The owner confirms create dish → fill → overview → take out → dish history on the phone.
 - [x] 5.2 Update `CLAUDE.md` with where the dish, freezer and date logic lives, that "use by" is computed and never stored, and that dates are calendar strings in Europe/Warsaw. Verify that the file reads correctly.
 
 ## Workflow follow-up
