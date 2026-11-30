@@ -75,6 +75,38 @@ export async function fillBoxes(fill: FillInput, now = new Date()): Promise<{ di
 }
 
 /**
+ * Undoes a mistaken fill: empties the box (or every box of its batch) without
+ * recording a takeout. The batch row is deleted only when nothing references
+ * it any more (no boxes, no takeouts): such a batch has no history. Returns the
+ * emptied box IDs in box order; empty when the box was not full.
+ */
+export async function undoFill(boxId: string, wholeBatch: boolean): Promise<string[]> {
+  const db = getDb();
+  const [box] = await db.select({ batchId: boxes.batchId }).from(boxes).where(eq(boxes.id, boxId)).limit(1);
+  const batchId = box?.batchId;
+  if (batchId == null) return [];
+
+  // Both statements re-check the batch read above, so a stale request changes nothing.
+  const [emptied] = await db.batch([
+    db
+      .update(boxes)
+      .set({ batchId: null })
+      .where(wholeBatch ? eq(boxes.batchId, batchId) : and(eq(boxes.batchId, batchId), eq(boxes.id, boxId)))
+      .returning({ id: boxes.id }),
+    db
+      .delete(batches)
+      .where(
+        and(
+          eq(batches.id, batchId),
+          sql`NOT EXISTS (SELECT 1 FROM boxes WHERE boxes.batch_id = ${batchId})`,
+          sql`NOT EXISTS (SELECT 1 FROM takeouts WHERE takeouts.batch_id = ${batchId})`,
+        ),
+      ),
+  ]);
+  return emptied.sort(compareBoxIds).map((b) => b.id);
+}
+
+/**
  * Empties a full box and records the takeout with today's date. Both
  * statements require the box to be full, so a repeated or stale request
  * records nothing. Returns false when the box was not full.

@@ -41,7 +41,7 @@ Wrangler is a project dependency: use `npx wrangler …`, never a global install
 ## Rules
 
 - Data changes happen only in actions (POST forms), never in loaders. The session cookie is `SameSite=Lax`, which protects POSTs from cross-site use but not GETs.
-- Nothing with history is hard-deleted: dishes are archived, boxes are retired.
+- Nothing with history is hard-deleted: dishes are archived, boxes are retired. The one exception is "Cofnij napełnienie" (`undoFill` in `freezer.server.ts`): a batch left with no boxes and no takeouts never really existed, so it is deleted. The `DELETE` re-checks both conditions itself.
 - URLs `/b/<box id>` are printed on QR stickers and must keep working forever.
 - QR codes encode `env.PUBLIC_URL` (set in `wrangler.jsonc` `vars`), never the request host, so stickers printed from a dev server still point at production. The QR mask is fixed on purpose: automatic mask selection costs ~20 ms CPU per sheet, over the free-plan budget.
 - Box IDs (`S1`, `M6`, `L3`) are never reused or deleted: a new box gets the highest number ever used for its size plus one, retired boxes included.

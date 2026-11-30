@@ -4,11 +4,12 @@ import { Form, Link, useLocation, useNavigate, useNavigation } from "react-route
 import type { BoxDetailData } from "~/lib/box-actions.server";
 import { SIZE_NAMES } from "~/lib/boxes";
 import { daysLabel, formatLong } from "~/lib/dates";
+import { compareBoxIds } from "~/lib/dishes";
 
 import { BoxTag, Sheet } from "./box-ui";
 import { BoxChips, Facts, StatusPill, UseByBar } from "./freezer-ui";
 
-type Confirm = "retire" | "take";
+type Confirm = "retire" | "take" | "undo";
 
 /**
  * One box's state, used by `/b/:id` and the Pudełka detail panel. The retire
@@ -72,6 +73,7 @@ export function BoxDetail({ box }: { box: BoxDetailData }) {
 
   if (box.state === "full") {
     const { dish, batch, expiry, siblings } = box;
+    const batchBoxIds = [box.id, ...siblings].map((id) => ({ id })).sort(compareBoxIds).map((b) => b.id);
     return (
       <>
         <div className="hero-state compact">
@@ -117,6 +119,35 @@ export function BoxDetail({ box }: { box: BoxDetailData }) {
               <button className="btn primary big" type="submit" name="intent" value="take" disabled={busy}>
                 Wyjmij
               </button>
+              <Link to={withoutConfirm} className="btn big" replace preventScrollReset>
+                Anuluj
+              </Link>
+            </Form>
+          </Sheet>
+        )}
+        <div className="center">
+          <Link to={withConfirm("undo")} className="link quiet" replace preventScrollReset>
+            Cofnij napełnienie
+          </Link>
+        </div>
+        {confirm === "undo" && (
+          <Sheet title={`Cofnąć napełnienie ${box.id}?`} onClose={closeConfirm}>
+            <p>Pudełko stanie się puste, bez wpisu w historii. Jeśli danie zostało zjedzone, użyj „Wyjmij”.</p>
+            <Form method="post" className="btns" preventScrollReset>
+              {siblings.length > 0 ? (
+                <>
+                  <button className="btn big" type="submit" name="intent" value="undo" disabled={busy}>
+                    Cofnij tylko {box.id}
+                  </button>
+                  <button className="btn big" type="submit" name="intent" value="undo-batch" disabled={busy}>
+                    Cofnij całą partię ({batchBoxIds.join(", ")})
+                  </button>
+                </>
+              ) : (
+                <button className="btn big" type="submit" name="intent" value="undo" disabled={busy}>
+                  Cofnij napełnienie
+                </button>
+              )}
               <Link to={withoutConfirm} className="btn big" replace preventScrollReset>
                 Anuluj
               </Link>

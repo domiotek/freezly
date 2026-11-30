@@ -8,7 +8,7 @@ import { type BoxSize, parseBoxId } from "./boxes";
 import { type FullBox, getBox, getBoxDetail, restoreBox, retireBox } from "./boxes.server";
 import { todayIn } from "./dates";
 import { flashCookieHeader } from "./flash.server";
-import { takeOut } from "./freezer.server";
+import { takeOut, undoFill } from "./freezer.server";
 
 export type BoxDetailData =
   | { state: "missing"; id: string }
@@ -34,8 +34,9 @@ export async function loadBoxDetail(request: Request, rawId: string, base: "/b" 
 }
 
 /**
- * `intent=take`, `retire` or `restore`, then back to the same page without the
- * confirm step. Guarded writes make stale requests no-ops with an explanation.
+ * `intent=take`, `undo`, `undo-batch`, `retire` or `restore`, then back to the
+ * same page without the confirm step. Guarded writes make stale requests
+ * no-ops with an explanation.
  */
 export async function boxAction(request: Request, rawId: string, base: "/b" | "/boxes") {
   const form = await request.formData();
@@ -48,6 +49,14 @@ export async function boxAction(request: Request, rawId: string, base: "/b" | "/
     message = (await takeOut(box.id, todayIn()))
       ? `Wyjęto pudełko ${box.id}. Smacznego!`
       : `Pudełko ${box.id} jest już puste.`;
+  } else if (intent === "undo" || intent === "undo-batch") {
+    const emptied = await undoFill(box.id, intent === "undo-batch");
+    message =
+      emptied.length === 0
+        ? `Pudełko ${box.id} jest już puste.`
+        : emptied.length === 1
+          ? `Cofnięto napełnienie ${emptied[0]}.`
+          : `Cofnięto napełnienie: ${emptied.join(", ")}.`;
   } else if (intent === "retire") {
     message = (await retireBox(box.id))
       ? `Pudełko ${box.id} wycofane.`
