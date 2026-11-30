@@ -649,7 +649,7 @@ function renderDemo() {
     `<button class="${isOn(s, p) ? 'on' : ''}" data-demo="${s}" data-p="${p ?? ''}">${l}</button>`).join('')).join('')
     + '<span class="demo-group">Makieta</span><button data-act="reset">Przywróć przykładowe dane</button>';
 }
-const PATHS = { login: '/login', freezer: '/', fill: '/napelnij', dishes: '/dania', dish: '/dania/', boxes: '/pudelka', print: '/pudelka/druk', scan: '/b/' };
+const PATHS = { login: '/login', freezer: '/', fill: '/fill', dishes: '/dishes', dish: '/dishes/', boxes: '/boxes', print: '/boxes/print', scan: '/b/' };
 const SIDE = [['freezer', 'Zamrażarka', I.freezer], ['fill', 'Napełnij', I.plus], ['dishes', 'Dania', I.dish], ['boxes', 'Pudełka', I.boxes], ['print', 'Druk naklejek', I.print]];
 function defaultDetail(screen) {
   if (screen === 'freezer') {

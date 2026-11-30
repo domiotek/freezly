@@ -23,15 +23,17 @@ Empty repository; see proposal.md for motivation. Constraints that shape every d
 
 ## Decisions
 
-### 1. React Router v7 (framework mode) on Workers, from Cloudflare's official template
+### 1. React Router v8 (framework mode) on Workers, from Cloudflare's official template
 Scaffold with `npm create cloudflare@latest -- --framework=react-router`, which wires `@cloudflare/vite-plugin`, a Worker entry and Workers Static Assets. Loaders and actions map directly onto a form-driven CRUD, pages are server-rendered (fast first paint after a QR scan) and forms work before JavaScript loads.
 
 Alternatives: Next.js via OpenNext (extra adapter layer, bundle close to the 3 MB limit); SvelteKit (lighter, but nothing gained over RR7 for this app); Hono + JSX (smallest, but forms, navigation and interactive pickers would be hand-built).
 
-### 2. Auth gate in the Worker entry, not per route
-`workers/app.ts` runs before React Router for every non-asset request. Unless the path is `/login`, it verifies the session cookie and otherwise answers `302 /login?next=<path+query>`. Static assets are served by Workers Assets before the Worker runs, so they need no exemption. Every future route is protected by default; a route cannot forget the check.
+### 2. Auth gate as middleware on the root route, not per route
+`app/root.tsx` exports a server middleware that runs before every loader and action. Every route is a child of root, so every future route is protected by default and cannot forget the check. Unless the (normalized) path is `/login`, the middleware verifies the session cookie and otherwise throws `redirect("/login?next=<path+query>")`. A catch-all `*` route makes unknown URLs (for example `/b/M2` before its page exists) pass the gate before answering 404. Static assets are served by Workers Assets before the Worker runs, so they need no exemption. The Worker entry only adds the `X-Robots-Tag` header.
 
-Alternative: React Router middleware or a check in each loader. Rejected because protection would depend on each new route opting in.
+Client-side navigations and form posts arrive as single-fetch requests (`/x.data`, `/_root.data`). The middleware strips that suffix before checking the public path and building `next`, and React Router encodes the thrown redirect in a form its client understands.
+
+Alternatives: the check in the Worker entry (first plan). Rejected during implementation: a plain `302` answering a `.data` request breaks client-side navigation, because the client receives HTML instead of an encoded redirect. A check in each loader was rejected because protection would depend on each new route opting in.
 
 ### 3. Stateless signed session cookie
 - Token: `v1.<issuedAt>.<sig>`, where `issuedAt` is Unix seconds and `sig` is base64url HMAC-SHA-256 over `v1.<issuedAt>`.
@@ -78,19 +80,19 @@ app/
     healthz.tsx         D1 SELECT 1 (behind the gate like everything else)
     layout.tsx          authenticated shell: tab bar / sidebar
     freezer.tsx  "/"            Zamrażarka (placeholder)
-    fill.tsx     "/napelnij"    Napełnij (placeholder)
-    dishes.tsx   "/dania"       Dania (placeholder)
-    boxes.tsx    "/pudelka"     Pudełka (placeholder)
-    print.tsx    "/pudelka/druk" Druk naklejek (placeholder)
+    fill.tsx     "/fill"        Napełnij (placeholder)
+    dishes.tsx   "/dishes"      Dania (placeholder)
+    boxes.tsx    "/boxes"       Pudełka (placeholder)
+    print.tsx    "/boxes/print" Druk naklejek (placeholder)
   lib/session.server.ts sign / verify / cookie headers, secret compare, safe next
   db/schema.ts, db/client.server.ts
   styles/tokens.css     palette + type tokens ported from the mockups (light/dark)
   styles/app.css
-workers/app.ts          fetch handler: gate -> React Router request handler
+workers/app.ts          fetch handler: React Router request handler + X-Robots-Tag header
 migrations/             generated SQL
 wrangler.jsonc          name, D1 binding DB, assets, compatibility date, (later) custom domain route
 ```
-URL paths are Polish to match what the owner sees; `/b/:id` is reserved for `box-registry`.
+URL paths are English (`/fill`, `/dishes`, `/boxes`) while all visible text is Polish; `/b/:id` is reserved for `box-registry`.
 
 ### 8. Styling without a UI framework
 Plain CSS with custom-property tokens copied from the mockups, so the visual design carries over exactly. The tab bar and sidebar swap with a CSS media query at 760 px, so the server renders the same markup and no JavaScript has to detect the viewport. Fonts are self-hosted with `@fontsource` packages, bundled as static assets: no third-party requests and no layout shift from a late font. No Tailwind or component library, which keeps the bundle and dependency count small.
@@ -114,6 +116,8 @@ Vitest unit tests for the pure security pieces: token sign/verify (valid, expire
 4. Add a custom-domain route (`freezly.<owner-domain>`) in `wrangler.jsonc`, redeploy, add the WAF rate-limit rule.
 Rollback: `wrangler rollback` to the previous Worker version. There are no data migrations yet, so a rollback carries no data risk.
 
-## Open Questions
+## Resolved During Implementation
 
-- Exact subdomain for the custom domain. Deferrable: QR stickers are printed only in `qr-label-printing`, and the domain must be final before that change.
+- Production address: `https://freezly.omiotech.pl`. The `omiotech.pl` DNS zone was moved to Cloudflare, which is required because a plain CNAME from an external DNS provider to `workers.dev` does not route. The address is final, so QR stickers can encode it.
+- `workers.dev` and Preview URLs are disabled, so the app has a single public address.
+- workers.dev and custom domains also answer plain `http://`, so the Worker entry redirects any non-localhost `http` request to `https` (301) before React Router runs. This keeps the session cookie off unencrypted connections.

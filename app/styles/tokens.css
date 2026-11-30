@@ -1,0 +1,64 @@
+/* Design tokens ported from design/mockups/index.html ("frost" palette). Light first, dark follows the device. */
+:root {
+  --bg: #edf3f7;
+  --surface: #ffffff;
+  --surface-2: #f4f8fb;
+  --ink: #0f2232;
+  --muted: #5a6f82;
+  --line: #d8e3eb;
+  --accent: #1c74bc;
+  --accent-ink: #ffffff;
+  --accent-soft: #e1eef9;
+  --ok: #2b8459;
+  --ok-soft: #e2f2e9;
+  --warn: #a86f07;
+  --warn-soft: #faefd7;
+  --bad: #c03642;
+  --bad-soft: #fbe4e6;
+  --scrim: rgba(15, 34, 50, 0.38);
+  --shadow: 0 1px 2px rgba(15, 34, 50, 0.05), 0 6px 20px rgba(15, 34, 50, 0.06);
+
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 14px;
+
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #08121a;
+    --surface: #0e1c27;
+    --surface-2: #122331;
+    --ink: #e3edf4;
+    --muted: #8ba2b5;
+    --line: #1d3141;
+    --accent: #5aaeec;
+    --accent-ink: #061320;
+    --accent-soft: #11304a;
+    --ok: #5cc593;
+    --ok-soft: #0f2f1f;
+    --warn: #e5b04a;
+    --warn-soft: #33270b;
+    --bad: #f07882;
+    --bad-soft: #3a1418;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}

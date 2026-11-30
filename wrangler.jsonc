@@ -1,0 +1,24 @@
+/**
+ * Wrangler configuration: https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "freezly",
+	"compatibility_date": "2026-11-27",
+	"main": "./workers/app.ts",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [{ "pattern": "freezly.omiotech.pl", "custom_domain": true }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "freezly",
+			"database_id": "4ebfcdbb-1a29-4427-867e-d0694a5be698",
+			"migrations_dir": "migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

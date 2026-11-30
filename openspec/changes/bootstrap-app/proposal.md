@@ -6,7 +6,7 @@ Freezly has no code yet. Before any box, dish or label feature can be built, the
 
 ## What Changes
 
-- New React Router v7 application running on Cloudflare Workers (SSR + static assets), set up for local development and one-command deploy.
+- New React Router v8 application running on Cloudflare Workers (SSR + static assets), set up for local development and one-command deploy.
 - D1 database bound to the Worker, with Drizzle ORM and a migration workflow (generate locally, apply locally and remotely). No domain tables yet; each later change adds the tables it owns.
 - Access gate: one owner secret, stored as a Worker secret, exchanged on a login page for a signed, long-lived httpOnly cookie. Every page and action except the login page requires a valid cookie.
 - Deep links survive the gate: opening a protected URL (for example a scanned QR link `/b/M2`) without a session redirects to login and returns to the original URL after a successful login.
@@ -27,7 +27,7 @@ None (no existing specs).
 
 ## Impact
 
-- New codebase at the repository root: React Router v7 app, Worker entry, `wrangler.jsonc`, Drizzle config and `migrations/` directory.
+- New codebase at the repository root: React Router v8 app, Worker entry, `wrangler.jsonc`, Drizzle config and `migrations/` directory.
 - New dependencies: `react-router`, `@react-router/dev`, `@cloudflare/vite-plugin`, `wrangler`, `drizzle-orm`, `drizzle-kit`, `vitest`.
 - Cloudflare resources: one Worker, one D1 database, one Worker secret (`APP_SECRET`), later a custom domain route.
 - All later changes build on this shell, its auth gate and its migration workflow.
