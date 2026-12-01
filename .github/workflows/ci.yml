@@ -1,0 +1,53 @@
+# Checks every push to main and every pull request; deploys main to Cloudflare
+# once the checks pass. Secrets (repo settings -> Secrets -> Actions):
+#   CLOUDFLARE_API_TOKEN   token with Workers Scripts, Workers Routes and D1 edit rights
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the "freezly" Worker and D1
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    # One deploy at a time; never cancel one halfway through a migration.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Migrations only add (see openspec designs), so applying them before the
+      # new Worker is safe for the version still running.
+      - run: npm run db:migrate:remote
+      - run: npm run deploy

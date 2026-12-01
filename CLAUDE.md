@@ -24,6 +24,12 @@ Single-user inventory of home-cooked meals frozen in reusable boxes with QR stic
 
 Wrangler is a project dependency: use `npx wrangler …`, never a global install.
 
+## CI and deploys
+
+- Repository: https://github.com/domiotek/freezly (private). GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, tests and build on every push to `main` and every pull request.
+- A push to `main` that passes the checks deploys automatically: remote D1 migrations first, then the Worker. Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` live in the `production` environment. `npm run deploy` still works for a manual deploy.
+- Node version is pinned in `.nvmrc` and used by CI.
+
 ## Layout
 
 - `app/root.tsx`: HTML shell and the **session gate** (root middleware). Every route is a child of root, so every route is protected unless its path is listed in `PUBLIC_PATHS`.
